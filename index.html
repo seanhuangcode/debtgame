@@ -4,55 +4,87 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tightrope debt game</title>
-<meta name="claude:search" content="A month-by-month money game where you walk a tightrope across a night city for three years, using credit cards, loans and investments to grow net worth without falling into a debt spiral. Each month brings an event card, card statements, a credit score, a strain meter and a joy meter. A personal-finance simulator in the spirit of a budgeting board game.">
+<meta name="claude:search" content="A fast month-by-month money game where you walk a tightrope across a night city for three years, using credit cards, loans and investments to grow net worth without falling into a debt spiral. Each month you pick one choice on a dealt event card; the weather turns stormy as debt strain rises, and confetti marks milestones. A personal-finance simulator in the spirit of a budgeting board game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700;900&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#0b1f4b,#070f26);--band:light-dark(#12296000,#0b183a00);--panel:light-dark(#ffffff,#101c40);--ink:light-dark(#0b1630,#e9edf9);--sub:light-dark(#525d7c,#9ba7c9);--line:light-dark(#dfe4f0,#26335e);--soft:light-dark(#f1f3f9,#0b1532);--debt:light-dark(#cc0f56,#ff4f8e);--gain:light-dark(#087f66,#38d8ab);--btn:light-dark(#0b1f4b,#e9edf9);--btnink:light-dark(#ffffff,#0b1630);--mag:#e0115f}
+:root{color-scheme:light dark;--bg:light-dark(#0b1f4b,#070f26);--panel:light-dark(#ffffff,#101c40);--ink:light-dark(#0b1630,#e9edf9);--sub:light-dark(#525d7c,#9ba7c9);--line:light-dark(#dfe4f0,#26335e);--soft:light-dark(#f1f3f9,#0b1532);--debt:light-dark(#cc0f56,#ff4f8e);--gain:light-dark(#087f66,#38d8ab);--btn:light-dark(#0b1f4b,#e9edf9);--btnink:light-dark(#ffffff,#0b1630);--mag:#e0115f}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:#fff;font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip;padding-bottom:88px}
+body{background:var(--bg);color:#fff;font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip;padding-bottom:40px}
 h1,h2,h3,.num{font-family:"Red Hat Display",system-ui,sans-serif}
-h2{font-size:clamp(24px,3vw,30px);line-height:1.1;margin:4px 0 8px}
+h2{font-size:clamp(26px,3.2vw,34px);line-height:1.05;margin:0 0 8px}
 h3{font-size:18px;margin:0 0 10px}
 p{margin:0 0 12px}
 button{font:inherit;cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 14px;font-weight:700;color:inherit;background:none}
 button:focus-visible{outline:3px solid #6fa0ff;outline-offset:2px}
 button:disabled{opacity:.42;cursor:not-allowed}
 .wrap{max-width:1240px;margin:0 auto;padding-left:max(16px,4vw);padding-right:max(16px,4vw)}
-.top{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;padding-top:14px;padding-bottom:12px}
-.top h1{font-size:clamp(30px,4.4vw,44px);line-height:1.05;margin:0;font-weight:900}
-.when{color:#c9d3f0;font-weight:500;font-size:17px}
+.top{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding-top:12px;padding-bottom:10px}
+.top h1{font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0;font-weight:900}
+.when{color:#c9d3f0;font-weight:500;font-size:16px}
 .sp{flex:1}
 .ghost{color:#fff;border:1.5px solid #ffffff55}
 .ghost:hover{background:#ffffff14}
-.stage{height:clamp(230px,40vh,390px);position:relative}
-#scene{width:100%;height:100%;display:block}
-.coachbar{background:#13296a}
-.coach{display:flex;gap:12px;align-items:baseline;padding-top:12px;padding-bottom:12px;font-size:16px;color:#e6ebfa}
-.coach b{font-family:"Red Hat Display",sans-serif;color:#fff;flex:none;background:var(--mag);border-radius:999px;padding:2px 10px;font-size:14px}
-.hud{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding-top:16px;padding-bottom:16px}
-.stat{background:#ffffff12;border-radius:14px;padding:10px 14px;position:relative}
+.prog{height:6px;background:#ffffff1c}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,#38d8ab,#9fd8ff);transition:width .5s}
+.stage{position:relative;overflow:hidden}
+#scene{width:100%;height:clamp(240px,38vh,320px);display:block}
+.hud{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding-top:10px;padding-bottom:10px}
+.stat{background:#ffffff14;border-radius:14px;padding:8px 12px;position:relative}
 .stat small{display:block;color:#c3cdee;font-size:13px}
-.stat .num{font-size:clamp(22px,2.4vw,28px);font-weight:700;line-height:1.15;display:block}
+.stat .num{font-size:clamp(19px,2.2vw,26px);font-weight:700;line-height:1.15;display:block;white-space:nowrap}
 .stat .num.bad{color:#ff6b9f}.stat .num.good{color:#5ee6bd}
-.stat .meta{font-size:13px;color:#c3cdee}
+.stat .meta{font-size:13px;color:#c3cdee;display:none}
 .meter{height:8px;border-radius:9px;background:#ffffff22;margin-top:6px;position:relative;overflow:hidden}
-.meter i{position:absolute;left:0;top:0;bottom:0;border-radius:9px;background:#5ee6bd}
+.meter i{position:absolute;left:0;top:0;bottom:0;border-radius:9px;background:#5ee6bd;transition:width .5s}
 .meter.strain{background:linear-gradient(90deg,#2fbf93 0 33%,#e7c14a 33% 66%,#ff5b8f 66% 100%)}
 .meter.strain i{background:none;border-right:3px solid #fff;box-shadow:2px 0 0 #0b1f4b;border-radius:0}
-.pop{position:absolute;right:12px;top:6px;font-weight:700;font-size:14px;pointer-events:none;animation:pop 1.4s ease-out forwards}
+.pop{position:absolute;right:10px;top:4px;font-weight:700;font-size:14px;pointer-events:none;animation:pop 1.4s ease-out forwards}
 .pop.up{color:#5ee6bd}.pop.dn{color:#ff6b9f}
 @keyframes pop{from{opacity:1;transform:translateY(4px)}to{opacity:0;transform:translateY(-18px)}}
-.grid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
-@media(min-width:880px){.grid{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}}
-.col{display:grid;gap:16px;align-content:start}
-.card{background:var(--panel);color:var(--ink);border-radius:18px;padding:clamp(16px,2.2vw,24px)}
-.tag{display:inline-block;font-size:13px;font-weight:700;border-radius:999px;padding:2px 10px;background:var(--soft);color:var(--sub)}
-.tag.bad{background:color-mix(in srgb,var(--debt) 14%,transparent);color:var(--debt)}
-.tag.good{background:color-mix(in srgb,var(--gain) 14%,transparent);color:var(--gain)}
+@media(min-width:900px){
+  #scene{height:clamp(380px,58vh,560px)}
+  .stage .hud{position:absolute;top:12px;left:0;right:0;grid-template-columns:repeat(7,minmax(0,1fr));z-index:2}
+  .stage .stat{background:#081536d9;border:1px solid #ffffff1f}
+  .stat .meta{display:block}
+  .ev{margin-top:-64px}
+}
+.bubble{position:absolute;left:var(--bx,16px);top:var(--by,60%);max-width:min(340px,62%);background:#fff;color:#0b1630;border-radius:14px;padding:8px 12px;font-size:15px;line-height:1.35;box-shadow:0 8px 22px #0007;z-index:1;pointer-events:none}
+.bubble::before{content:"";position:absolute;top:-8px;left:var(--tail,24px);border:8px solid transparent;border-top:0;border-bottom-color:#fff}
+.bubble b{color:var(--mag)}
+.bubble.say{animation:say .35s ease-out}
+@keyframes say{from{transform:scale(.85);opacity:0}}
+@media(max-width:599px){.bubble{position:static;max-width:none;margin:0 max(16px,4vw);border-radius:0 0 14px 14px;box-shadow:none}.bubble::before{display:none}}
+.floats{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+.flt{position:absolute;transform:translateX(-50%);font:700 17px/1 "Red Hat Display",sans-serif;white-space:nowrap;text-shadow:0 2px 6px #000a;animation:rise 1.8s ease-out both}
+.flt small{font:500 13px "Red Hat Text",sans-serif;opacity:.85;margin-left:4px}
+.flt.up{color:#6ff0c6}.flt.dn{color:#ff8db4}
+@keyframes rise{0%{opacity:0;transform:translate(-50%,10px)}15%{opacity:1}100%{opacity:0;transform:translate(-50%,-70px)}}
+.flash{position:absolute;inset:0;background:radial-gradient(circle,#e0115f00 40%,#e0115f88);opacity:0;pointer-events:none;z-index:1}
+.flash.go{animation:fl .7s ease-out}
+@keyframes fl{20%{opacity:1}100%{opacity:0}}
+.shake{animation:shk .45s}
+@keyframes shk{20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+.banner{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);background:#fff;color:#0b1630;border-radius:18px;padding:14px 26px;text-align:center;box-shadow:0 14px 40px #000a;z-index:3;pointer-events:none;animation:ban 1.9s ease-in-out both;max-width:calc(100% - 32px)}
+.banner b{display:block;font:900 clamp(22px,3vw,32px)/1.05 "Red Hat Display",sans-serif}
+.banner span{font-size:15px;color:#525d7c}
+.banner.good b{color:#087f66}.banner.bad b{color:#cc0f56}
+@keyframes ban{0%{opacity:0;transform:translate(-50%,-50%) scale(.7)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.05)}20%{transform:translate(-50%,-50%) scale(1)}85%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%)}}
+.conf{position:fixed;inset:0;pointer-events:none;z-index:20;overflow:hidden}
+.cf{position:absolute;top:-14px;width:9px;height:14px;border-radius:2px;animation:fall 1.6s cubic-bezier(.3,.6,.6,1) forwards}
+@keyframes fall{to{transform:translate(var(--dx),105vh) rotate(var(--r))}}
+.ev{position:relative;z-index:2;max-width:780px;margin-left:auto;margin-right:auto;background:var(--panel);color:var(--ink);border-radius:20px;overflow:hidden;box-shadow:0 18px 48px #0009}
+.ev.deal{animation:deal .5s cubic-bezier(.2,.9,.3,1.15)}
+.ev.out{transition:transform .28s ease-in,opacity .28s;transform:translateX(90px) rotate(5deg);opacity:0}
+@keyframes deal{from{opacity:0;transform:translateY(60px) rotate(-3deg) scale(.95)}}
+.evh{background:var(--t);color:#fff;display:flex;align-items:center;gap:14px;padding:12px clamp(16px,2.4vw,26px)}
+.evh svg{width:44px;height:44px;flex:none;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;background:#ffffff26;border-radius:12px;padding:6px}
+.evh b{font:700 17px "Red Hat Display",sans-serif;display:block}
+.evh span{font-size:14px;opacity:.9}
+.evb{padding:16px clamp(16px,2.4vw,26px) 20px}
 .lede{font-size:17px}
 .paywith{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 12px}
 .paywith>span{font-size:14px;color:var(--sub);margin-right:4px}
@@ -60,18 +92,22 @@ button:disabled{opacity:.42;cursor:not-allowed}
 .s small{display:block;font-weight:500;font-size:13px;color:var(--sub)}
 .s.on{background:var(--btn);color:var(--btnink);border-color:var(--btn)}
 .s.on small{color:inherit;opacity:.8}
-.choices{display:grid;gap:8px}
-.choice{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;background:var(--soft);color:var(--ink);border:1.5px solid var(--line);padding:10px 14px;min-height:52px}
-.choice:not(:disabled):hover{border-color:var(--btn)}
-.choice .k{color:var(--sub);font-weight:500;margin-right:6px}
+.choices{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.choice{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;background:var(--soft);color:var(--ink);border:2px solid var(--line);padding:10px 14px;min-height:58px;font-size:17px;transition:transform .12s,border-color .12s}
+.choice:not(:disabled):hover{border-color:var(--t);transform:translateY(-2px)}
+.choice .k{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:7px;background:var(--line);color:var(--sub);font-size:13px;margin-right:8px}
 .choice .cost{font-family:"Red Hat Display",sans-serif;color:var(--debt);flex:none}
-.choice.picked{background:var(--btn);color:var(--btnink);border-color:var(--btn);opacity:1}
-.choice.picked .cost,.choice.picked .k{color:inherit}
-.tip{margin:14px 0 0;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--gain) 12%,var(--panel));font-size:16px}
-.tip b{color:var(--gain)}
+.choice.picked{background:var(--t);color:#fff;border-color:var(--t);opacity:1;transform:scale(1.03)}
+.choice.picked .cost,.choice.picked .k{color:#fff;background:none}
+.hint{margin:12px 0 0;font-size:15px;color:var(--sub)}
+.hint b{color:var(--ink)}
 .b{background:var(--btn);color:var(--btnink)}
 .b2{background:var(--soft);color:var(--ink);border:1.5px solid var(--line)}
 .btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.grid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);margin-top:18px}
+@media(min-width:880px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.col{display:grid;gap:16px;align-content:start}
+.card{background:var(--panel);color:var(--ink);border-radius:18px;padding:clamp(16px,2.2vw,24px)}
 .mv{border-top:1px solid var(--line);padding:12px 0}
 .mv:first-of-type{border-top:0;padding-top:0}
 .mv p{font-size:15px;color:var(--sub);margin:0}
@@ -86,7 +122,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
 .debt{color:var(--debt)}.gain{color:var(--gain)}
 .muted{color:var(--sub);font-size:14px}
 .bar{height:8px;border-radius:9px;background:var(--soft);border:1px solid var(--line);margin:6px 0;overflow:hidden}
-.bar i{display:block;height:100%;background:var(--gain)}
+.bar i{display:block;height:100%;background:var(--gain);transition:width .5s}
 .bar i.hi{background:var(--debt)}
 .auto{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;font-size:14px;color:var(--sub)}
 .auto .s{min-height:40px;padding:4px 10px;font-size:14px}
@@ -98,12 +134,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
 .hist{display:flex;align-items:flex-end;gap:2px;height:90px;border-bottom:1px solid var(--line);margin-top:6px}
 .hist i{flex:1;background:var(--gain);border-radius:3px 3px 0 0;min-height:2px}
 .hist i.neg{background:var(--debt);align-self:flex-start;border-radius:0 0 3px 3px}
-.foot{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-top:1px solid #ffffff22;z-index:5;padding-bottom:env(safe-area-inset-bottom,0px)}
-.fin{display:flex;align-items:center;gap:12px;padding-top:10px;padding-bottom:10px}
-.fin span{flex:1;color:#c9d3f0;font-size:14px}
-.go{background:#fff;color:#0b1f4b;font-size:18px;padding:0 26px;min-height:52px;border-radius:14px;font-family:"Red Hat Display",sans-serif}
-.go:not(:disabled){box-shadow:0 0 0 4px #e0115f66}
-.toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;display:grid;gap:8px;z-index:6;width:min(520px,calc(100% - 32px));pointer-events:none}
+.toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:20px;display:grid;gap:8px;z-index:6;width:min(520px,calc(100% - 32px));pointer-events:none}
 .toast{background:#fff;color:#0b1630;border-radius:12px;padding:10px 14px;box-shadow:0 8px 24px #0006;font-size:15px;animation:tin .25s ease-out}
 .toast.good{border-left:6px solid #0a8f72}.toast.bad{border-left:6px solid #e0115f}
 @keyframes tin{from{opacity:0;transform:translateY(8px)}}
@@ -114,8 +145,8 @@ button:disabled{opacity:.42;cursor:not-allowed}
 .rules{padding-left:20px;margin:12px 0 18px}
 .rules li{margin-bottom:8px}
 .profiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
-.prof{background:var(--soft);border:1.5px solid var(--line);color:var(--ink);text-align:left;padding:14px;border-radius:14px;display:grid;gap:4px}
-.prof:hover{border-color:var(--btn)}
+.prof{background:var(--soft);border:1.5px solid var(--line);color:var(--ink);text-align:left;padding:14px;border-radius:14px;display:grid;gap:4px;transition:transform .12s}
+.prof:hover{border-color:var(--btn);transform:translateY(-2px)}
 .prof b{font-family:"Red Hat Display",sans-serif;font-size:19px}
 .prof span{font-weight:500;color:var(--sub);font-size:14px}
 .prof em{font-style:normal;font-size:13px;font-weight:700;color:var(--gain)}
@@ -130,8 +161,8 @@ button:disabled{opacity:.42;cursor:not-allowed}
 .ach .got b{color:var(--gain)}
 .lessons{margin:0 0 16px;padding:0;list-style:none}
 .lessons li{padding:8px 0;border-top:1px solid var(--line)}
-@media(max-width:520px){.hud{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.stat{padding:8px 10px}.stat .num{font-size:19px}.stat .meta{display:none}.cc{grid-template-columns:92px minmax(0,1fr);gap:10px}.face{font-size:13px;padding:5px 7px}.coach{font-size:15px}}
-@media(prefers-reduced-motion:reduce){.pop,.toast{animation:none}}
+@media(max-width:520px){.cc{grid-template-columns:92px minmax(0,1fr);gap:10px}.face{padding:5px 7px}.ev{border-radius:0;margin-left:0;margin-right:0}}
+@media(prefers-reduced-motion:reduce){.pop,.toast,.flt,.banner,.ev.deal,.bubble.say,.cf{animation:none}.cf,.flt{display:none}.ev.out{transition:none}}
 </style>
 </head>
 <body>
@@ -142,32 +173,39 @@ button:disabled{opacity:.42;cursor:not-allowed}
   <button class="ghost" id="help">How to play</button>
   <button class="ghost" id="restart">New game</button>
 </header>
-<section class="stage"><svg id="scene" role="img" aria-label="A tightrope walker crossing between two towers above a night city, holding a pole weighted with debt on one end and savings on the other"></svg></section>
-<div class="coachbar"><div class="wrap coach"><b>Coach</b><span id="coach">Pick a starting life to begin.</span></div></div>
-<section class="wrap hud" id="hud"></section>
-<main class="wrap grid">
-  <div class="col">
-    <article class="card" id="event"></article>
-    <article class="card" id="moves"></article>
-  </div>
-  <div class="col">
-    <article class="card"><h3>Credit cards</h3><div id="cards"></div></article>
-    <article class="card" id="loanBox"><h3>Loans</h3><div id="loans"></div></article>
-    <article class="card"><h3 id="rcH">Last statement</h3><div id="rcpt"></div><h3 style="margin-top:16px">Net worth by month</h3><div class="hist" id="hist"></div></article>
+<div class="prog"><i id="prog" style="width:0"></i></div>
+<section class="stage" id="stage">
+  <svg id="scene" role="img" aria-label="A tightrope walker crossing between two towers above a night city, holding a pole weighted with debt on one end and savings on the other. The weather turns stormy as debt strain rises."></svg>
+  <div class="wrap hud" id="hud"></div>
+  <div class="floats" id="floats"></div>
+  <div class="flash" id="flash"></div>
+  <div class="bubble" id="bubble"></div>
+</section>
+<main class="wrap">
+  <article class="ev" id="event"></article>
+  <div class="grid">
+    <div class="col">
+      <article class="card" id="moves"></article>
+      <article class="card" id="loanBox"><h3>Loans</h3><div id="loans"></div></article>
+    </div>
+    <div class="col">
+      <article class="card"><h3>Credit cards</h3><div id="cards"></div></article>
+      <article class="card"><h3 id="rcH">Last statement</h3><div id="rcpt"></div><h3 style="margin-top:16px">Net worth by month</h3><div class="hist" id="hist"></div></article>
+    </div>
   </div>
 </main>
-<footer class="foot"><div class="wrap fin"><span id="foot"></span><button class="go" id="next">End month</button></div></footer>
 <div class="toasts" id="toasts" aria-live="polite"></div>
+<div class="conf" id="conf"></div>
 
 <div class="ov" id="ovStart" hidden><div class="sheet">
   <h2>Tightrope</h2>
   <p class="lede">Thirty-six months on the high wire. Use credit to climb faster, but carry too much and you fall.</p>
   <ul class="rules">
-    <li>Each month a paycheck lands, bills get paid, and an event card appears. Decide, manage your money, then end the month.</li>
-    <li>Cards paid in full each month cost nothing and pay you cash back. Carry a balance and it grows at 20–30% a year. Miss a minimum and you get a late fee, a penalty rate and a credit score hit.</li>
+    <li>Each month a paycheck lands, bills get paid, and an event card is dealt. Pick one choice and the month ends. Manage cards, loans and investments any time before you pick.</li>
+    <li>Cards paid in full cost nothing and pay you cash back. Carry a balance and it grows at 20–30% a year. Miss a minimum and you get a late fee, a penalty rate and a credit score hit.</li>
     <li>Borrowing that raises your income is leverage. Borrowing for stuff is drag.</li>
-    <li>Watch the strain meter. Three months in the red zone and the rope snaps. Overdraw your account two months running and it goes to collections.</li>
-    <li>Final score: net worth gained over the three years, plus a bonus for your credit score. Keys: 1–4 pick a choice, N ends the month.</li>
+    <li>The sky follows your strain meter. Three months of lightning and the rope snaps. Overdraw two months running and it goes to collections.</li>
+    <li>Score: net worth gained plus a credit score bonus. Keys 1–4 pick a choice.</li>
   </ul>
   <div id="cont"></div>
   <h3>Choose your starting life</h3>
@@ -192,7 +230,7 @@ const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec
 const END=36;
 const COLS=['#1f4fbf','#b3124f','#0f7b6c','#5a3fc0','#3a4358'];
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let S=null;
+let S=null,busy=false,fxBad=false;
 
 const PROFILES=[
  {id:'steady',name:'Steady starter',lvl:'Easy',blurb:'Solid job, one clean card, $3,000 saved.',income:4200,living:2700,cash:3000,base:40,age:20,
@@ -255,7 +293,7 @@ function payDown(amt){
     const x=Math.min(amt,c.bal,S.cash);if(x<=0)return;c.bal-=x;c.paid+=x;S.cash-=x;amt-=x;
   });
 }
-function late(why){S.lates.push(S.m);S.st.late++;S.lateNow=true;toast(why+'. Reported late: credit score hit.','bad')}
+function late(why){fxBad=true;S.lates.push(S.m);S.st.late++;S.lateNow=true;toast(why+'. Reported late: credit score hit.','bad')}
 function calcScore(){
   const lim=S.cards.reduce((a,c)=>a+c.limit,0),u=util();
   let s=600+S.base+Math.min(100,S.onTime*3);
@@ -292,7 +330,7 @@ const EV=[
      {t:'Hard pass',tip:'Boring index funds beat most tips, and they don\'t need you to time anything.'}]},
 {id:'review',tag:'Career',w:2,once:1,cond:s=>s.m>=4,title:'Performance review',
  text:'Review season. Your work has been solid all year. Ask for a raise?',
- ch:[{t:'Ask for $300/month more',go:()=>{if(rnd()<.6){S.income+=300;toast('Raise approved: +$300/mo.','good')}else toast('Not this cycle. Your manager noted the ask.','')},tip:'Raising income is the strongest lever in personal finance. Asking costs nothing.'},
+ ch:[{t:'Ask for $300/month more',go:()=>{if(rnd()<.6){S.income+=300;toast('Raise approved: +$300/mo.','good');confetti(40)}else toast('Not this cycle. Your manager noted the ask.','')},tip:'Raising income is the strongest lever in personal finance. Asking costs nothing.'},
      {t:'Keep quiet',tip:'Not asking is a guaranteed no.'}]},
 {id:'offer',tag:'Career',w:1.5,once:1,cond:s=>s.m>=8,title:'Job offer across town',
  text:'Another company offers +$550/month take-home. The commute adds $150/month and long days.',
@@ -418,7 +456,6 @@ const EV=[
      {t:'Keep it',tip:'You keep the higher rate, but avoid the hard inquiry.'}]}
 ];
 const EVM=Object.fromEntries(EV.map(e=>[e.id,e]));
-const TAGC={Emergency:'bad',Shock:'bad',Trap:'bad',Alert:'bad',Opportunity:'good',Career:'good',Windfall:'good',Market:'',Offer:'',Gamble:'',Temptation:'',Life:'',Rates:''};
 
 function draw(){
   let e;
@@ -443,26 +480,15 @@ function choicesFor(e,d){
   }
   return ch;
 }
-function choose(i){
-  if(!S||S.over||S.ev.done)return;
-  const e=EVM[S.ev.id],d=S.ev.d,c=choicesFor(e,d)[i];
-  if(!c||(c.dis&&c.dis(S,d)))return;
-  const cost=val(c.c,d)||0;
-  if(cost>0){if(!canPay(S.pay,cost))return;charge(S.pay,cost)}
-  c.go&&c.go(S,d);
-  S.ev.done=true;S.ev.pick=i;S.ev.tip=c.tip||'';
-  render();
-}
-
 /* ---------- turn flow ---------- */
 function fire(t,R){
   switch(t.k){
-    case 'raise':S.income+=t.v;toast(t.t,'good');break;
-    case 'side':S.side+=t.v;toast(t.t,'good');break;
+    case 'raise':S.income+=t.v;toast(t.t,'good');confetti(40);break;
+    case 'side':S.side+=t.v;toast(t.t,'good');confetti(40);break;
     case 'living':S.living+=t.v;toast(t.t,'');break;
     case 'bill':autoCharge(t.v,t.t,R);toast(t.t+': '+money(t.v)+'.','bad');break;
-    case 'truck':if(rnd()<.45){S.side+=300;toast('The food truck is a hit: +$300/mo for you.','good')}else toast('The food truck closed. Your $5,000 is gone.','bad');break;
-    case 'crypto':if(rnd()<.3){S.cash+=6000;toast('The coin tripled. You cashed out $6,000.','good')}else{S.cash+=400;toast('The coin crashed 80%. You salvaged $400.','bad')}break;
+    case 'truck':if(rnd()<.45){S.side+=300;toast('The food truck is a hit: +$300/mo for you.','good');confetti(40)}else toast('The food truck closed. Your $5,000 is gone.','bad');break;
+    case 'crypto':if(rnd()<.3){S.cash+=6000;toast('The coin tripled. You cashed out $6,000.','good');confetti(40)}else{S.cash+=400;toast('The coin crashed 80%. You salvaged $400.','bad')}break;
   }
 }
 function startMonth(R){
@@ -505,12 +531,12 @@ function endMonth(){
     const i=Math.max(0,c.bal)*curApr(c)/12;c.bal+=i;ci+=i;
     if(c.annual&&S.m>c.opened&&(S.m-c.opened)%12===0){c.bal+=c.annual;S.st.fees+=c.annual;R.push(['Annual fee · '+c.name,0,c.annual])}
     if(c.promo>0){c.promo--;if(!c.promo&&c.bal>1)toast(c.name+': 0% promo ended. Now '+pc(c.apr)+'.','bad')}
-    if(c.bonus){if(c.bonus.spent>=c.bonus.need){S.cash+=c.bonus.amt;S.st.cb+=c.bonus.amt;R.push(['Sign-up bonus',c.bonus.amt]);toast('Sign-up bonus earned: +'+money(c.bonus.amt)+'.','good');c.bonus=null}else if(--c.bonus.left<=0){toast('Sign-up bonus window closed.','');c.bonus=null}}
+    if(c.bonus){if(c.bonus.spent>=c.bonus.need){S.cash+=c.bonus.amt;S.st.cb+=c.bonus.amt;R.push(['Sign-up bonus',c.bonus.amt]);toast('Sign-up bonus earned: +'+money(c.bonus.amt)+'.','good');confetti(40);c.bonus=null}else if(--c.bonus.left<=0){toast('Sign-up bonus window closed.','');c.bonus=null}}
     c.min=minDue(c.bal);c.paid=0;
   });
   S.st.int+=ci;if(ci>0.5)R.push(['Card interest',0,ci]);
   if(ci<0.5&&S.cards.length){S.st.zr++;S.st.zb=Math.max(S.st.zb,S.st.zr)}else S.st.zr=0;
-  if(!S.lateNow)S.onTime++;
+  if(!S.lateNow){S.onTime++;S.streak=(S.streak||0)+1}else S.streak=0;
   const r=(S.mkt>0?.018:.006)+gauss()*.04;if(S.mkt>0)S.mkt--;
   if(S.inv>0){const g=S.inv*r;S.inv+=g;S.st.inv+=g;R.push(['Investments',g])}
   if(S.cash>0){const y=S.cash*S.yield/12;S.cash+=y;R.push(['Savings interest',y])}
@@ -523,12 +549,12 @@ function endMonth(){
   S.m++;
   S.score=calcScore();S.st.peak=Math.max(S.st.peak,S.score);S.st.pu=Math.max(S.st.pu,util());
   const sx=strain();
-  if(sx>=.45){S.crit++;if(S.crit>=3)return finish('spiral');toast(`Strain is critical (${S.crit}/3). Cut debt now or the rope snaps.`,'bad')}else S.crit=0;
+  if(sx>=.45){S.crit++;if(S.crit>=3)return finish('spiral');fxBad=true;toast(`Strain is critical (${S.crit}/3). Cut debt now or the rope snaps.`,'bad')}else S.crit=0;
   S.hist.push(Math.round(nw()));
   if(S.m>END){S.m=END;return finish('done')}
   startMonth(R);
   S.rc={lab,R,ds:S.score-sc0,dn:nw()-nw0};
-  render();
+  render();afterMonth(R);
 }
 
 /* ---------- player moves ---------- */
@@ -567,163 +593,267 @@ function invest(a){a=Math.min(a,S.cash);if(a<=0)return;S.cash-=a;S.inv+=a;render
 function sell(a){a=Math.min(a,S.inv);if(a<=0)return;S.inv-=a;S.cash+=a;render()}
 function nightOut(){if(S.night||!canPay(S.pay,90))return;charge(S.pay,90);joy(8);S.night=true;render()}
 
-/* ---------- rendering ---------- */
-function coachLine(){
-  if(S.ev&&S.ev.done&&S.ev.tip)return S.ev.tip;
-  const hot=S.cards.filter(c=>c.bal>50&&c.promo===0).sort((a,b)=>curApr(b)-curApr(a))[0];
-  if(S.crit)return 'Your strain is critical. Pay down high-rate cards, sell investments if you must, and skip anything optional.';
-  if(S.cash<0)return 'You are overdrawn. Cover it before the month ends: sell investments, pay less elsewhere, or borrow at the lowest rate you can get.';
-  if(hot&&S.cash>hot.bal+S.living*.5)return `You hold ${money(S.cash)} in savings earning ${pc(S.yield)} while your ${hot.name} charges ${pc(curApr(hot))}. Paying it off is a guaranteed ${pc(curApr(hot))} return.`;
-  if(util()>.3)return `Card utilization is ${pc(util())}. Keeping balances under 30% of your limits, ideally under 10%, lifts your score.`;
-  if(S.cards.some(c=>c.auto!=='full')&&S.cash>cardDebt()+S.living)return 'You have the cash to set autopay to "Full". Paying the whole balance every month means zero interest.';
-  if(S.bills==='cash'&&S.cards.some(c=>c.cb>0&&c.auto==='full'))return 'Route your bills through a card on full autopay to earn cash back on money you would spend anyway.';
-  if(S.cash<S.living)return 'Your safety net is under one month of bills. One surprise could end up on a card at 25%.';
-  if(S.joy<25)return 'Joy is running low. Burnout costs unpaid days. A cheap night out now is cheaper than that.';
-  if(S.cash>S.living*4)return `You have over four months of bills in cash. Extra cash could go to work in the index fund.`;
-  return 'Resolve the event, adjust your cards, then end the month.';
-}
-let prevHud={};
-function render(){
-  if(!S)return;
-  const m=S.m;
-  $('#when').textContent=`${MN[(m-1)%12]} · Year ${Math.ceil(m/12)} · Month ${m} of ${END}`;
-  const sx=strain(),z=zone(sx),n=nw(),dt=debt();
-  const hud=[
-    ['nw','Net worth',money(n),n>=0?'good':'bad',S.rc?`${sgn(S.rc.dn)} last month`:''],
-    ['cash','Cash',money(S.cash),S.cash<0?'bad':'',`${(S.cash/S.living).toFixed(1)} months of bills`],
-    ['inv','Invested',money(S.inv),'','Index fund, about 7%/yr'],
-    ['debt','Total debt',money(dt),dt>0?'bad':'',`${money(S.income+S.side)}/mo income`],
-    ['score','Credit score',String(S.score),S.score>=740?'good':S.score<620?'bad':'',S.rc&&S.rc.ds?`${S.rc.ds>0?'+':''}${S.rc.ds} at last statement`:'Updates at each statement'],
-  ];
-  $('#hud').innerHTML=hud.map(h=>`<div class="stat" data-k="${h[0]}"><small>${h[1]}</small><span class="num ${h[3]}">${h[2]}</span><span class="meta">${h[4]}</span></div>`).join('')+
-   `<div class="stat"><small>Strain</small><span class="num ${z[1]}">${z[0]}${S.crit?` ${S.crit}/3`:''}</span><div class="meter strain"><i style="width:${clamp(sx/.6,0,1)*100}%"></i></div></div>`+
-   `<div class="stat"><small>Joy</small><span class="num ${S.joy<20?'bad':''}">${Math.round(S.joy)}</span><div class="meter"><i style="width:${S.joy}%;background:${S.joy<20?'#ff6b9f':'#5ee6bd'}"></i></div></div>`;
-  const cur={nw:n,cash:S.cash,inv:S.inv,debt:dt,score:S.score};
-  if(!reduce)for(const k in cur){const p=prevHud[k];if(p!==undefined&&Math.abs(cur[k]-p)>=1){const el=document.querySelector(`.stat[data-k="${k}"]`);const s=document.createElement('span');
-    const good=k==='debt'?cur[k]<p:cur[k]>p;s.className='pop '+(good?'up':'dn');s.textContent=k==='score'?(cur[k]>p?'+':'')+Math.round(cur[k]-p):sgn(cur[k]-p);el.appendChild(s)}}
-  prevHud=cur;
 
-  // event
-  const e=EVM[S.ev.id],d=S.ev.d,chs=choicesFor(e,d),costly=chs.some(c=>val(c.c,d)>0);
+/* ---------- picking a choice ends the month ---------- */
+function choose(i){
+  if(busy||!S||S.over||S.ev.done)return;
+  const e=EVM[S.ev.id],d=S.ev.d,c=choicesFor(e,d)[i];
+  if(!c||(c.dis&&c.dis(S,d)))return;
+  const cost=val(c.c,d)||0;
+  if(cost>0){if(!canPay(S.pay,cost))return;charge(S.pay,cost)}
+  c.go&&c.go(S,d);
+  S.ev.done=true;S.ev.pick=i;S.tip=c.tip||'';
+  busy=true;
+  document.querySelectorAll('#event .choice').forEach((b,j)=>{b.disabled=true;if(j===i)b.classList.add('picked')});
+  renderHud();sceneState();
+  const out=()=>{$('#event').classList.add('out');setTimeout(()=>{busy=false;endMonth()},reduce?0:280)};
+  reduce?out():setTimeout(out,380);
+}
+
+/* ---------- rendering ---------- */
+const TC={Emergency:'#d7104f',Shock:'#d7104f',Trap:'#d7104f',Alert:'#d7104f',Opportunity:'#0c8f6f',Career:'#0c8f6f',Windfall:'#0c8f6f',Temptation:'#e2502a',Gamble:'#e2502a',Offer:'#2f5fe0',Market:'#2f5fe0',Rates:'#2f5fe0',Life:'#2f5fe0'};
+const ic=p=>`<svg viewBox="0 0 48 48" aria-hidden="true">${p}</svg>`;
+const ICON={
+ Emergency:ic('<path d="M24 6 L44 40 H4 Z"/><path d="M24 18v10M24 34v.5"/>'),
+ Shock:ic('<path d="M27 4 L10 27 H22 L19 44 L38 19 H26 Z"/>'),
+ Trap:ic('<path d="M30 6v22a10 10 0 1 1-20 0v-4"/><path d="M10 24l-4 5"/><circle cx="30" cy="6" r="2"/>'),
+ Alert:ic('<path d="M24 5 L40 11 V24 C40 34 32 40 24 43 C16 40 8 34 8 24 V11 Z"/><path d="M17 24l5 5 9-10"/>'),
+ Opportunity:ic('<path d="M6 36 L18 24 L26 30 L42 12"/><path d="M32 12 H42 V22"/>'),
+ Career:ic('<rect x="6" y="15" width="36" height="25" rx="4"/><path d="M18 15v-5h12v5M6 26h36"/>'),
+ Windfall:ic('<ellipse cx="24" cy="13" rx="14" ry="6"/><path d="M10 13v9c0 3.3 6.3 6 14 6s14-2.7 14-6v-9M10 22v9c0 3.3 6.3 6 14 6s14-2.7 14-6v-9"/>'),
+ Temptation:ic('<path d="M9 16h30l-3 26H12Z"/><path d="M17 20v-7a7 7 0 0 1 14 0v7"/>'),
+ Gamble:ic('<rect x="8" y="8" width="32" height="32" rx="6"/><circle cx="17" cy="17" r="2" fill="#fff"/><circle cx="24" cy="24" r="2" fill="#fff"/><circle cx="31" cy="31" r="2" fill="#fff"/>'),
+ Offer:ic('<rect x="4" y="11" width="40" height="27" rx="4"/><path d="M4 19h40M10 30h10"/>'),
+ Market:ic('<path d="M6 6v36h36"/><path d="M12 32l8-10 7 6 11-14"/>'),
+ Rates:ic('<path d="M36 10 L12 38"/><circle cx="14" cy="14" r="5"/><circle cx="34" cy="34" r="5"/>'),
+ Life:ic('<path d="M6 22 L24 7 L42 22"/><path d="M11 19v21h26V19M20 40V29h8v11"/>')
+};
+function coachLine(){
+  const hot=S.cards.filter(c=>c.bal>50&&c.promo===0).sort((a,b)=>curApr(b)-curApr(a))[0];
+  if(S.crit)return 'Lightning means critical strain. Pay down high-rate cards, sell investments if you must, and skip anything optional.';
+  if(S.cash<0)return 'You are overdrawn. Cover it before you pick: sell investments or borrow at the lowest rate you can get.';
+  if(hot&&S.cash>hot.bal+S.living*.5)return `Your cash earns ${pc(S.yield)} while ${hot.name} charges ${pc(curApr(hot))}. Paying it off is a guaranteed ${pc(curApr(hot))} return.`;
+  if(util()>.3)return `Card utilization is ${pc(util())}. Under 30% of your limits (ideally under 10%) lifts your score.`;
+  if(S.cards.some(c=>c.auto!=='full')&&S.cash>cardDebt()+S.living)return 'You can afford autopay "Full balance". Paying everything each month means zero interest.';
+  if(S.bills==='cash'&&S.cards.some(c=>c.cb>0&&c.auto==='full'))return 'Route your bills through a card on full autopay to earn cash back on money you spend anyway.';
+  if(S.cash<S.living)return 'Your safety net is under one month of bills. One surprise could land on a card at 25%.';
+  if(S.joy<25)return 'Joy is low. Burnout costs unpaid days, and a $90 night out is cheaper.';
+  if(S.cash>S.living*4)return 'Over four months of bills in cash. The extra could go to work in the index fund.';
+  return 'Adjust cards and investments below if you like, then pick a choice.';
+}
+let evKey='',hudBuilt=false,shown={},bubKey='';
+const HUDK=[['nw','Net worth'],['cash','Cash'],['inv','Invested'],['debt','Total debt'],['score','Credit score']];
+const statEl=k=>document.querySelector(`.stat[data-k="${k}"]`);
+function tween(k,v,f){
+  const el=statEl(k).querySelector('.num'),from=shown[k];shown[k]=v;
+  if(from===undefined||Math.abs(from-v)<1){el.textContent=f(v);return}
+  if(reduce){el.textContent=f(v);return}
+  const p=document.createElement('span'),good=k==='debt'?v<from:v>from;
+  p.className='pop '+(good?'up':'dn');p.textContent=k==='score'?(v>from?'+':'')+Math.round(v-from):sgn(v-from);statEl(k).appendChild(p);setTimeout(()=>p.remove(),1500);
+  const t0=performance.now(),step=now=>{if(shown[k]!==v)return;const q=Math.min(1,(now-t0)/650),e=1-Math.pow(1-q,3);el.textContent=f(from+(v-from)*e);if(q<1)requestAnimationFrame(step)};
+  requestAnimationFrame(step);
+}
+function renderHud(){
+  if(!hudBuilt){$('#hud').innerHTML=HUDK.map(h=>`<div class="stat" data-k="${h[0]}"><small>${h[1]}</small><span class="num"></span><span class="meta"></span></div>`).join('')+
+    `<div class="stat" data-k="strain"><small>Strain</small><span class="num"></span><div class="meter strain"><i></i></div></div><div class="stat" data-k="joy"><small>Joy</small><span class="num"></span><div class="meter"><i></i></div></div>`;hudBuilt=true}
+  const n=nw(),dt=debt(),sx=strain(),z=zone(sx);
+  const set=(k,cls,meta)=>{const st=statEl(k);st.querySelector('.num').className='num '+cls;st.querySelector('.meta').textContent=meta};
+  set('nw',n>=0?'good':'bad',S.rc?`${sgn(S.rc.dn)} last month`:'Starting point');tween('nw',n,money);
+  set('cash',S.cash<0?'bad':'',`${(S.cash/S.living).toFixed(1)} months of bills`);tween('cash',S.cash,money);
+  set('inv','','Index fund, about 7%/yr');tween('inv',S.inv,money);
+  set('debt',dt>0?'bad':'',S.st.zr?`Interest-free ${S.st.zr} mo running`:`Income ${money(S.income+S.side)}/mo`);tween('debt',dt,money);
+  set('score',S.score>=740?'good':S.score<620?'bad':'',S.streak?`On-time streak: ${S.streak} mo`:'Updates each statement');tween('score',S.score,x=>String(Math.round(x)));
+  const ss=statEl('strain');ss.querySelector('.num').className='num '+z[1];ss.querySelector('.num').textContent=z[0]+(S.crit?` ${S.crit}/3`:'');ss.querySelector('i').style.width=clamp(sx/.6,0,1)*100+'%';
+  const sj=statEl('joy'),ji=sj.querySelector('i');sj.querySelector('.num').className='num '+(S.joy<20?'bad':'');sj.querySelector('.num').textContent=Math.round(S.joy);ji.style.width=S.joy+'%';ji.style.background=S.joy<20?'#ff6b9f':'#5ee6bd';
+}
+function renderEvent(){
+  const box=$('#event'),e=EVM[S.ev.id],d=S.ev.d,chs=choicesFor(e,d),costly=chs.some(c=>val(c.c,d)>0),key=S.m+':'+S.ev.id;
   const methods=[{id:'cash',l:'Cash',a:S.cash},...S.cards.map(c=>({id:c.id,l:c.name,a:avail(c)}))];
   if(!methods.some(x=>x.id===S.pay))S.pay='cash';
-  $('#event').innerHTML=`<span class="tag ${TAGC[e.tag]||''}">${e.tag}</span><h2>${esc(e.title)}</h2><p class="lede">${val(e.text,d)}</p>`+
-    (costly&&!S.ev.done?`<div class="paywith"><span>Pay with</span>${methods.map(x=>`<button class="s ${S.pay===x.id?'on':''}" data-pay="${x.id}">${esc(x.l)}<small>${money(x.a)} ${x.id==='cash'?'on hand':'available'}</small></button>`).join('')}</div>`:'')+
-    `<div class="choices">${chs.map((c,i)=>{const cost=val(c.c,d)||0,dis=S.ev.done||(c.dis&&c.dis(S,d))||(cost>0&&!canPay(S.pay,cost));
-      return `<button class="choice ${S.ev.pick===i?'picked':''}" data-ch="${i}" ${dis?'disabled':''}><span><span class="k">${i+1}</span>${esc(c.t)}</span>${cost?`<span class="cost">${money(cost)}</span>`:''}</button>`}).join('')}</div>`+
-    (S.ev.done&&S.ev.tip?`<p class="tip"><b>Lesson.</b> ${esc(S.ev.tip)}</p>`:'')+
-    (!S.ev.done&&costly&&chs.some(c=>val(c.c,d)>0&&!canPay(S.pay,val(c.c,d)))?`<p class="muted" style="margin:10px 0 0">Greyed-out options cost more than the selected method can cover. Switch methods above, or take a personal loan below.</p>`:'');
-
-  // moves
-  const o=loanOffer(),hasPL=S.loans.some(l=>l.kind==='pl');
-  $('#moves').innerHTML=`<h3>Your moves this month</h3>
+  box.style.setProperty('--t',TC[e.tag]||'#2f5fe0');
+  const greyed=!S.ev.done&&costly&&chs.some(c=>val(c.c,d)>0&&!canPay(S.pay,val(c.c,d)));
+  box.innerHTML=`<div class="evh">${ICON[e.tag]||ICON.Life}<div><b>${e.tag}</b><span>${MN[(S.m-1)%12]}, year ${Math.ceil(S.m/12)} · month ${S.m} of ${END}</span></div></div><div class="evb">
+   <h2>${esc(e.title)}</h2><p class="lede">${val(e.text,d)}</p>`+
+   (costly&&!S.ev.done?`<div class="paywith"><span>Pay with</span>${methods.map(x=>`<button class="s ${S.pay===x.id?'on':''}" data-pay="${x.id}">${esc(x.l)}<small>${money(x.a)} ${x.id==='cash'?'on hand':'available'}</small></button>`).join('')}</div>`:'')+
+   `<div class="choices">${chs.map((c,i)=>{const cost=val(c.c,d)||0,dis=S.ev.done||(c.dis&&c.dis(S,d))||(cost>0&&!canPay(S.pay,cost));
+     return `<button class="choice ${S.ev.pick===i?'picked':''}" data-ch="${i}" ${dis?'disabled':''}><span><span class="k">${i+1}</span>${esc(c.t)}</span>${cost?`<span class="cost">${money(cost)}</span>`:''}</button>`}).join('')}</div>`+
+   (greyed?`<p class="hint">Greyed-out choices cost more than the selected method can cover. Switch methods, or borrow below.</p>`:'')+
+   `<p class="hint"><b>Coach:</b> ${esc(coachLine())}</p></div>`;
+  if(key!==evKey){evKey=key;box.classList.remove('out','deal');if(!reduce){void box.offsetWidth;box.classList.add('deal')}}
+}
+function renderWallet(){
+  const o=loanOffer(),hasPL=S.loans.some(l=>l.kind==='pl'),n=nw();
+  $('#moves').innerHTML=`<h3>Your moves</h3>
   <div class="mv"><h4>Invest</h4><p>Index fund: ${money(S.inv)}. Averages about 7% a year, but swings month to month.</p>
    <div class="btns"><button class="b" data-inv="500" ${S.cash<500?'disabled':''}>Invest $500</button><button class="b" data-inv="2000" ${S.cash<2000?'disabled':''}>Invest $2,000</button><button class="b2" data-sell="500" ${S.inv<1?'disabled':''}>Sell $500</button><button class="b2" data-sell="all" ${S.inv<1?'disabled':''}>Sell all</button></div></div>
-  <div class="mv"><h4>Borrow</h4><p>${o.apr?`Personal loan: ${money(o.amt)} at ${pc(o.apr)} for 24 months, ${money(pmt(o.amt,o.apr/12,24))}/mo.`:'Personal loan: denied below a 600 score.'} New card approval depends on your score. Each application is a hard inquiry.</p>
+  <div class="mv"><h4>Borrow</h4><p>${o.apr?`Personal loan: ${money(o.amt)} at ${pc(o.apr)} for 24 months, ${money(pmt(o.amt,o.apr/12,24))}/mo.`:'Personal loan: denied below a 600 score.'} Each application is a hard inquiry.</p>
    <div class="btns"><button class="b" id="takeLoan" ${hasPL||S.applied===S.m?'disabled':''}>${hasPL?'Loan already active':'Take the loan'}</button><button class="b2" id="applyCard" ${S.cards.length>=4||S.applied===S.m?'disabled':''}>Apply for a new card</button></div></div>
-  <div class="mv"><h4>Monthly bills: ${money(S.living)}</h4><p>Paid automatically at the start of each month. A card earns cash back, but only helps if you pay it off.</p>
+  <div class="mv"><h4>Monthly bills: ${money(S.living)}</h4><p>Paid at the start of each month. A card earns cash back, but only helps if you pay it off.</p>
    <div class="btns">${[{id:'cash',l:'From cash'},...S.cards.map(c=>({id:c.id,l:c.name+(c.cb?` (${pc(c.cb)} back)`:'')}))].map(x=>`<button class="s ${S.bills===x.id?'on':''}" data-bills="${x.id}">${esc(x.l)}</button>`).join('')}</div></div>
   <div class="mv"><h4>Have some fun</h4><p>Joy drops every month. Under 15 you risk burnout and unpaid days.</p>
    <div class="btns"><button class="b2" id="night" ${S.night||!canPay(S.pay,90)?'disabled':''}>${S.night?'Done this month':'Night out, $90, +8 joy'}</button></div></div>`;
-
-  // cards
-  $('#cards').innerHTML=S.cards.length?S.cards.map(c=>{const u=c.limit?c.bal/c.limit:0,ok=c.paid>=c.min-0.01;
-    const others=c.promo>0&&S.cards.some(x=>x!==c&&x.bal>0);
+  $('#cards').innerHTML=S.cards.length?S.cards.map(c=>{const u=c.limit?c.bal/c.limit:0,ok=c.paid>=c.min-0.01,others=c.promo>0&&S.cards.some(x=>x!==c&&x.bal>0);
     return `<div class="cc"><div class="face" style="--c:${c.col}"><b>${esc(c.name)}</b><span class="chip"></span><span>•••• ${c.l4}</span></div>
     <div><div class="row"><span class="num debt">${money(c.bal)}</span><span class="muted">of ${money(c.limit)}</span><span class="muted">${c.promo>0?`<b class="gain">0% for ${c.promo} more mo</b>`:pc(curApr(c))+' APR'+(c.pen?' (penalty)':'')}${c.cb?` · ${pc(c.cb)} back`:''}</span></div>
     <div class="bar"><i class="${u>.3?'hi':''}" style="width:${clamp(u,0,1)*100}%"></i></div>
     <div class="muted">Minimum due ${money(c.min)} · paid ${money(c.paid)}${c.min>0?(ok?' · covered':' · <b class="debt">not yet covered</b>'):''}${c.bonus?` · bonus: ${money(c.bonus.spent)} of ${money(c.bonus.need)} spent, ${c.bonus.left} mo left`:''}</div>
     <div class="btns"><button class="b2" data-pm="${c.id}" ${ok||S.cash<=0?'disabled':''}>Pay minimum</button><button class="b" data-pf="${c.id}" ${c.bal<0.5||S.cash<=0?'disabled':''}>Pay in full</button>${others?`<button class="b2" data-tr="${c.id}">Transfer here (3% fee)</button>`:''}</div>
     <div class="auto">Autopay ${['off','min','full'].map(a=>`<button class="s ${c.auto===a?'on':''}" data-auto="${c.id}" data-v="${a}">${a==='off'?'Off':a==='min'?'Minimum':'Full balance'}</button>`).join('')}</div></div></div>`}).join(''):'<p class="muted">No cards yet.</p>';
-
-  // loans
   $('#loans').innerHTML=S.loans.length?S.loans.map(l=>`<div class="ln"><div class="row"><b>${esc(l.name)}</b><span class="num debt">${money(l.bal)}</span><span class="muted">${l.payday?'≈390% APR':pc(l.apr)+' APR'}${l.defer?' (deferred interest)':''} · ${money(Math.min(l.pay,l.bal))}/mo · ${l.n} mo left</span></div>
     <div class="btns"><button class="b2" data-lx="${l.id}" ${S.cash<1?'disabled':''}>Pay $500 extra</button><button class="b2" data-lo="${l.id}" ${S.cash<l.bal?'disabled':''}>Pay off</button></div></div>`).join(''):'<p class="muted">No loans. Loan payments come out of cash automatically each month.</p>';
-
-  // receipt
   if(S.rc){$('#rcH').textContent='Statement: '+S.rc.lab;
     $('#rcpt').innerHTML=S.rc.R.filter(r=>Math.abs(r[1])>=1||(r[2]||0)>=1).map(r=>`<div class="rc"><span>${esc(r[0])}</span><span class="${r[1]>0?'gain':r[1]<0||r[2]?'debt':''}">${r[2]?'+'+money(r[2])+' owed':sgn(r[1])}</span></div>`).join('')+
     `<div class="rc tot"><span>Net worth change</span><span class="${S.rc.dn>=0?'gain':'debt'}">${sgn(S.rc.dn)}</span></div>`}
-  else{$('#rcH').textContent='Last statement';$('#rcpt').innerHTML='<p class="muted">Your first statement arrives when you end this month.</p>'}
+  else{$('#rcH').textContent='Last statement';$('#rcpt').innerHTML='<p class="muted">Your first statement arrives when this month ends.</p>'}
   const hv=S.hist.length?S.hist:[Math.round(n)],mx=Math.max(1,...hv.map(Math.abs));
   $('#hist').innerHTML=Array.from({length:END},(_,i)=>{const v=hv[i];if(v===undefined)return '<i style="opacity:0"></i>';return `<i class="${v<0?'neg':''}" style="height:${Math.max(2,Math.abs(v)/mx*100)}%" title="Month ${i+1}: ${money(v)}"></i>`}).join('');
+}
+function renderBubble(){
+  const t=S.tip?`<b>Lesson.</b> ${esc(S.tip)}`:S.m===1?'Hi! Three years on this rope. Pick a choice on the card below and the month plays out.':'';
+  const b=$('#bubble');
+  if(t!==bubKey){bubKey=t;b.innerHTML=t;b.hidden=!t;b.classList.remove('say');if(!reduce&&t){void b.offsetWidth;b.classList.add('say')}}
+}
+function render(){
+  if(!S)return;
+  $('#when').textContent=`${MN[(S.m-1)%12]} · Year ${Math.ceil(S.m/12)} · Month ${S.m} of ${END}`;
+  $('#prog').style.width=((S.m-1)/END*100)+'%';
+  renderHud();renderEvent();renderWallet();renderBubble();sceneState();save();
+}
 
-  $('#coach').textContent=coachLine();
-  $('#foot').textContent=S.ev.done?`Pay: ${money(S.income+S.side)} · Bills: ${money(S.living)} · ${END-S.m} months after this one`:'Make a choice on the event card to continue.';
-  $('#next').disabled=!S.ev.done;
-  $('#next').textContent=S.m===END?'Finish':'End month';
-  sceneState();save();
+/* ---------- effects ---------- */
+function floaters(items){
+  if(reduce||!G.rope)return;
+  const f=$('#floats');
+  items.forEach((x,i)=>{const el=document.createElement('div');el.className='flt '+(x[1]>=0?'up':'dn');
+    el.innerHTML=`${esc(sgn(x[1]))}<small>${esc(x[0])}</small>`;
+    el.style.left=clamp(walkX,90,G.W-90)+'px';el.style.top=(clamp(G.ry-100*G.k,innerWidth>=900?96:12,G.H)+i*24)+'px';el.style.animationDelay=(i*.12)+'s';
+    f.appendChild(el);setTimeout(()=>el.remove(),2800)});
+}
+const bq=[];let bOn=false;
+function banner(t,sub,cls){bq.push([t,sub,cls]);if(!bOn)nextBanner()}
+function nextBanner(){const x=bq.shift();if(!x){bOn=false;return}bOn=true;
+  const el=document.createElement('div');el.className='banner '+(x[2]||'');el.innerHTML=`<b>${esc(x[0])}</b>${x[1]?`<span>${esc(x[1])}</span>`:''}`;
+  $('#stage').appendChild(el);setTimeout(()=>{el.remove();nextBanner()},1900)}
+function confetti(n=60){
+  if(reduce)return;const c=$('#conf'),cols=['#e0115f','#38d8ab','#ffd36e','#6fa0ff','#ffffff'];
+  for(let i=0;i<n;i++){const s=document.createElement('i');s.className='cf';s.style.left=rnd()*100+'%';s.style.background=cols[i%5];
+    s.style.setProperty('--dx',(rnd()*240-120)+'px');s.style.setProperty('--r',(rnd()*900-450)+'deg');s.style.animationDelay=rnd()*.35+'s';s.style.animationDuration=(1.3+rnd()*.9)+'s';
+    c.appendChild(s);setTimeout(()=>s.remove(),2800)}
+}
+function shake(){if(reduce)return;const st=$('#stage'),fl=$('#flash');[st,fl].forEach((el,i)=>{el.classList.remove(i?'go':'shake');void el.offsetWidth;el.classList.add(i?'go':'shake')})}
+const ACH=[
+ ['Clean record','No late payments all game',s=>s.st.late===0],
+ ['Interest-free year','12 months in a row with $0 card interest',s=>s.st.zb>=12,1],
+ ['800 club','Reach a credit score of 800',s=>s.st.peak>=800,1],
+ ['Rewards hacker','Earn $1,000 in card rewards',s=>s.st.cb>=1000,1],
+ ['Debt-free','Finish owing nothing',s=>debt()<1],
+ ['Good leverage','Grow monthly income by $800 or more',s=>s.income+s.side-s.inc0>=800,1],
+ ['Weathered the storm','Get through a layoff with no late payments',s=>!!s.used.layoff&&s.st.late===0],
+ ['Fifty grand','Finish with $50,000 net worth',s=>nw()>=50000],
+ ['Six figures','Finish with $100,000 net worth',s=>nw()>=100000],
+ ['Balanced life','Finish with joy above 60',s=>s.joy>60]
+];
+function checkLive(){
+  ACH.forEach(a=>{if(a[3]&&!S.got.includes(a[0])&&a[2](S)){S.got.push(a[0]);banner('Achievement: '+a[0],a[1],'good');confetti()}});
+  [10000,25000,50000,100000].forEach(v=>{if(nw()>=v&&!S.ms.includes(v)){S.ms.push(v);banner('Net worth passed '+short(v),'Keep climbing','good');confetti(40)}});
+}
+function afterMonth(R){
+  floaters(R.map(r=>[r[0].split(' · ')[0].split(' (')[0].split(':')[0],r[1]||-(r[2]||0)]).filter(x=>Math.abs(x[1])>=5).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,4));
+  if(S.m===13||S.m===25)banner(`Year ${(S.m-1)/12} complete`,`Net worth ${money(nw())} · credit score ${S.score}`,'good');
+  checkLive();
+  if(fxBad){fxBad=false;shake()}
 }
 
 /* ---------- scene ---------- */
-const svg=$('#scene');let G={},walkX=null,fallY=0;
+const svg=$('#scene');let G={},walkX=null,fallY=0,flashV=0;
 function buildScene(){
-  const W=svg.clientWidth||800,H=svg.clientHeight||300;G.W=W;G.H=H;
+  const W=svg.clientWidth||800,H=svg.clientHeight||300,wide=innerWidth>=900;G.W=W;G.H=H;
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
   let seed=11;const r=()=>(seed=seed*16807%2147483647)/2147483647;
-  const tw=Math.max(46,W*.075),ry=H*.34,k=clamp(Math.min(H/320,W/760),.55,1.15);G.tw=tw;G.ry=ry;G.k=k;
-  let stars='';for(let i=0;i<50;i++)stars+=`<circle cx="${r()*W}" cy="${r()*H*.5}" r="${r()*1.3+.3}" fill="#fff" opacity="${.3+r()*.6}"/>`;
-  const bld=(y0,hmin,hmax,fill,edge,win)=>{let s='',x=-10;while(x<W){const w=28+r()*60,h=H*(hmin+r()*(hmax-hmin)),y=H-h;
+  const tw=Math.max(46,W*.07),ry=H*(wide?.42:.34),k=clamp(Math.min(H/(wide?440:320),W/760),.55,1.2),ny=H*(wide?.72:.78);
+  Object.assign(G,{tw,ry,k,ny});
+  let stars='';for(let i=0;i<60;i++)stars+=`<circle cx="${r()*W}" cy="${r()*H*.55}" r="${r()*1.3+.3}" fill="#fff" opacity="${.3+r()*.6}"/>`;
+  const bld=(hmin,hmax,fill,edge,win)=>{let s='',x=-10;while(x<W){const w=28+r()*60,h=H*(hmin+r()*(hmax-hmin)),y=H-h;
     s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"/><rect x="${x+w-3}" y="${y}" width="3" height="${h}" fill="${edge}"/>`;
-    if(win)for(let wy=y+8;wy<H-6;wy+=11)for(let wx=x+5;wx<x+w-8;wx+=9)if(r()<.28)s+=`<rect x="${wx}" y="${wy}" width="4" height="5" fill="#ffeec7" opacity="${.5+r()*.5}"/>`;
+    if(r()<.25)s+=`<rect x="${x+w/2-1}" y="${y-14}" width="2" height="14" fill="${edge}"/><circle cx="${x+w/2}" cy="${y-15}" r="2.2" fill="#ff4f8e"/>`;
+    if(win)for(let wy=y+8;wy<H-6;wy+=11)for(let wx=x+5;wx<x+w-8;wx+=9)if(r()<.28)s+=`<rect x="${wx}" y="${wy}" width="4" height="5" fill="#ffeec7" opacity="${.45+r()*.55}"/>`;
     x+=w+r()*6}return s};
-  const tower=(x0,flip)=>{const x=flip?W-tw:0;return `<rect x="${x}" y="${ry}" width="${tw}" height="${H-ry}" fill="#0a1532"/><rect x="${flip?x:x+tw-4}" y="${ry}" width="4" height="${H-ry}" fill="#2a4c96"/><rect x="${x-4}" y="${ry-6}" width="${tw+8}" height="8" rx="2" fill="#1b3170"/>
-    <text x="${flip?W-6:6}" y="${ry+22}" text-anchor="${flip?'end':'start'}" fill="#c9d3f0" font-size="13" font-family="Red Hat Text,sans-serif" font-weight="700">${flip?'Month 36':'Start'}</text>`};
+  let cl='';for(let i=0;i<7;i++){const cx=r()*W,cy=H*(.06+r()*.24),s=.6+r()*.9;
+    cl+=`<g class="cld" data-x="${cx}" data-y="${cy}" data-v="${.008+r()*.014}" transform="translate(${cx} ${cy})"><g transform="scale(${s})"><ellipse cx="0" cy="4" rx="74" ry="20" fill="#252f50"/><circle cx="-26" cy="-10" r="24" fill="#2c3760"/><circle cx="16" cy="-16" r="31" fill="#323e69"/><circle cx="20" cy="-24" r="14" fill="#3a4776"/><ellipse cx="0" cy="12" rx="68" ry="10" fill="#1a2240"/></g></g>`}
+  let rn='';for(let i=0;i<90;i++){const x=r()*(W+120)-60,y=r()*H;rn+=`<line x1="${x}" y1="${y}" x2="${x-6}" y2="${y+16}"/><line x1="${x}" y1="${y-H}" x2="${x-6}" y2="${y-H+16}"/>`}
+  const tower=flip=>{const x=flip?W-tw:0;return `<rect x="${x}" y="${ry}" width="${tw}" height="${H-ry}" fill="#0a1532"/><rect x="${flip?x:x+tw-4}" y="${ry}" width="4" height="${H-ry}" fill="#2a4c96"/><rect x="${x-4}" y="${ry-6}" width="${tw+8}" height="8" rx="2" fill="#1b3170"/>
+    <text x="${flip?W-6:6}" y="${H-10}" text-anchor="${flip?'end':'start'}" fill="#c9d3f0" font-size="13" font-family="Red Hat Text,sans-serif" font-weight="700">${flip?'Month 36':'Start'}</text>`};
   svg.innerHTML=`<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050f2c"/><stop offset="1" stop-color="#1c4a8c"/></linearGradient>
+   <linearGradient id="stg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14101f"/><stop offset="1" stop-color="#4a1838"/></linearGradient>
    <radialGradient id="moonglow"><stop offset="0" stop-color="#fff6dc" stop-opacity=".35"/><stop offset="1" stop-color="#fff6dc" stop-opacity="0"/></radialGradient></defs>
-   <rect width="${W}" height="${H}" fill="url(#sky)"/>${stars}
-   <circle cx="${W*.84}" cy="${H*.2}" r="${H*.2}" fill="url(#moonglow)"/><circle cx="${W*.84}" cy="${H*.2}" r="${H*.065}" fill="#f6f1df"/><circle cx="${W*.84-H*.022}" cy="${H*.2-H*.012}" r="${H*.06}" fill="#e6dfc6" opacity=".35"/>
-   ${bld(0,.22,.5,'#173470','#21448a',false)}${bld(0,.1,.3,'#0c1b40','#1c3570',true)}
-   <g id="net"></g>${tower(0,false)}${tower(0,true)}
+   <rect width="${W}" height="${H}" fill="url(#sky)"/><g id="calm">${stars}
+   <circle cx="${W*.84}" cy="${H*.2}" r="${H*.2}" fill="url(#moonglow)"/><circle cx="${W*.84}" cy="${H*.2}" r="${H*.065}" fill="#f6f1df"/><circle cx="${W*.84-H*.022}" cy="${H*.2-H*.012}" r="${H*.06}" fill="#e6dfc6" opacity=".35"/></g>
+   <rect id="storm" width="${W}" height="${H}" fill="url(#stg)" opacity="0"/><g id="clouds" opacity="0">${cl}</g>
+   ${bld(.22,.5,'#173470','#21448a',false)}${bld(.1,.3,'#0c1b40','#1c3570',true)}
+   <g id="rain" stroke="#a9c8ff" stroke-width="1.4" stroke-linecap="round" opacity="0">${rn}</g>
+   <g id="net"></g>${tower(false)}${tower(true)}
    <path id="rope" fill="none" stroke="#e8e2cf" stroke-width="2.5"/>
-   <g id="walker"><g id="wk">
-     <path d="M-7 0 L0 -26 L7 0" fill="none" stroke="#0b1630" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-     <path d="M0 -26 L0 -50" stroke="#e0115f" stroke-width="9" stroke-linecap="round"/>
+   <g id="walker">
+     <path id="legL" d="M0 -26 L-6 0" stroke="#e6e9f5" stroke-width="5" stroke-linecap="round"/><path id="legR" d="M0 -26 L6 0" stroke="#e6e9f5" stroke-width="5" stroke-linecap="round"/>
+     <path d="M0 -26 L0 -50" stroke="#e0115f" stroke-width="10" stroke-linecap="round"/>
      <path d="M0 -46 L-14 -40 M0 -46 L14 -40" stroke="#e0115f" stroke-width="4" stroke-linecap="round"/>
      <circle cy="-60" r="8" fill="#f1c7a5"/><path d="M-8 -61 Q0 -73 8 -61 Q0 -66 -8 -61Z" fill="#2b1b16"/>
-     <g id="pole"><line x1="-70" y1="-40" x2="70" y2="-40" stroke="#d9dfef" stroke-width="3" stroke-linecap="round"/>
-      <circle id="bagD" cx="-70" cy="-32" r="8" fill="#e0115f"/><circle id="bagS" cx="70" cy="-32" r="8" fill="#38d8ab"/>
-      <text id="labD" x="-70" y="0" text-anchor="middle" fill="#ffb3cd" font-size="13" font-weight="700" font-family="Red Hat Text,sans-serif"></text>
-      <text id="labS" x="70" y="0" text-anchor="middle" fill="#a6f2da" font-size="13" font-weight="700" font-family="Red Hat Text,sans-serif"></text></g>
-   </g></g>
-   <text id="netLab" x="${W/2}" y="${Math.min(H-8,H*.78+46)}" text-anchor="middle" fill="#c9d3f0" font-size="13" font-family="Red Hat Text,sans-serif"></text>`;
-  G.rope=$('#rope');G.wk=$('#walker');G.inner=$('#wk');
+     <line x1="-70" y1="-40" x2="70" y2="-40" stroke="#d9dfef" stroke-width="3" stroke-linecap="round"/>
+     <circle id="bagD" cx="-70" cy="-32" r="8" fill="#e0115f" stroke="#ffffff55"/><circle id="bagS" cx="70" cy="-32" r="8" fill="#38d8ab" stroke="#ffffff55"/>
+     <text id="labD" x="-70" y="0" text-anchor="middle" fill="#ffb3cd" font-size="13" font-weight="700" font-family="Red Hat Text,sans-serif"></text>
+     <text id="labS" x="70" y="0" text-anchor="middle" fill="#a6f2da" font-size="13" font-weight="700" font-family="Red Hat Text,sans-serif"></text>
+   </g>
+   <text id="netLab" x="${W-tw-14}" y="${ny-20}" text-anchor="end" fill="#c9d3f0" font-size="13" font-family="Red Hat Text,sans-serif"></text>
+   <rect id="bolt" width="${W}" height="${H}" fill="#dfe8ff" opacity="0"/>`;
+  G.rope=$('#rope');G.wk=$('#walker');G.legL=$('#legL');G.legR=$('#legR');G.clouds=[...svg.querySelectorAll('.cld')];G.rain=$('#rain');G.bolt=$('#bolt');
   sceneState();
 }
 function sceneState(){
   if(!S||!G.rope)return;
-  const {W,H,tw,ry,k}=G,months=S.cash/S.living,ny=H*.78,x0=tw+10,x1=W-tw-10;
+  const {W,tw,k,ny}=G,months=S.cash/S.living,x0=tw+10,x1=W-tw-10,sx=strain(),z=zone(sx);
   let net='';
   if(months<=0.05)net=`<line x1="${x0}" y1="${ny}" x2="${x1}" y2="${ny}" stroke="#ffffff55" stroke-dasharray="4 8"/>`;
-  else{const op=.3+clamp(months/3,0,1)*.7,sag=14;let p='';const cells=Math.round((x1-x0)/22);
+  else{const op=.3+clamp(months/3,0,1)*.7,sag=14,cells=Math.round((x1-x0)/22);let p='';
     for(let i=0;i<=cells;i++){const x=x0+(x1-x0)*i/cells,t=i/cells,y=ny+sag*4*t*(1-t);p+=`M${x} ${y-10} L${x} ${y+8}`}
-    net=`<g opacity="${op}" stroke="#9fd8ff" stroke-width="1.3" fill="none"><path d="M${x0} ${ny-10} Q${W/2} ${ny-10+sag*2} ${x1} ${ny-10}"/><path d="M${x0} ${ny+8} Q${W/2} ${ny+8+sag*2} ${x1} ${ny+8}"/><path d="${p}"/></g>`;}
+    net=`<g opacity="${op}" stroke="#9fd8ff" stroke-width="1.3" fill="none"><path d="M${x0} ${ny-10} Q${W/2} ${ny-10+sag*2} ${x1} ${ny-10}"/><path d="M${x0} ${ny+8} Q${W/2} ${ny+8+sag*2} ${x1} ${ny+8}"/><path d="${p}"/></g>`}
   $('#net').innerHTML=net;
   $('#netLab').textContent=months<=0.05?'No safety net':`Safety net: ${months.toFixed(1)} months of bills`;
-  const dbt=debt(),sv=Math.max(0,S.cash)+S.inv;
-  const rd=6+Math.min(16,Math.sqrt(dbt)/9),rs=6+Math.min(16,Math.sqrt(sv)/9);
-  $('#bagD').setAttribute('r',rd);$('#bagS').setAttribute('r',rs);
-  $('#bagD').setAttribute('cy',-40+rd);$('#bagS').setAttribute('cy',-40+rs);
-  $('#labD').setAttribute('y',-40+rd*2+15);$('#labS').setAttribute('y',-40+rs*2+15);
-  $('#labD').setAttribute('font-size',13/k);$('#labS').setAttribute('font-size',13/k);
-  $('#labD').textContent='Debt '+short(dbt);$('#labS').textContent='Saved '+short(sv);
-  G.lean=clamp((dbt-sv)/(dbt+sv+1),-1,1)*9;
-  G.amp=1.2+clamp(strain()/.45,0,1.3)*9;
+  const dbt=debt(),sv=Math.max(0,S.cash)+S.inv,rd=6+Math.min(16,Math.sqrt(dbt)/9),rs=6+Math.min(16,Math.sqrt(sv)/9);
+  const bD=$('#bagD'),bS=$('#bagS'),lD=$('#labD'),lS=$('#labS');
+  bD.setAttribute('r',rd);bS.setAttribute('r',rs);bD.setAttribute('cy',-40+rd);bS.setAttribute('cy',-40+rs);
+  lD.setAttribute('y',-40+rd*2+15);lS.setAttribute('y',-40+rs*2+15);lD.setAttribute('font-size',13/k);lS.setAttribute('font-size',13/k);
+  lD.textContent='Debt '+short(dbt);lS.textContent='Saved '+short(sv);
+  G.rope.setAttribute('stroke',z[0]==='Safe'?'#e8e2cf':z[0]==='Caution'?'#ffd36e':'#ff4f8e');
+  const cop=clamp((sx-.08)/.22,0,1),rop=clamp((sx-.22)/.18,0,1);
+  $('#clouds').setAttribute('opacity',cop);G.rain.setAttribute('opacity',rop*.75);$('#storm').setAttribute('opacity',clamp((sx-.15)/.3,0,1)*.75);$('#calm').setAttribute('opacity',1-cop*.75);
+  G.cop=cop;G.rop=rop;G.storm=sx>=.4||S.crit>0;
+  G.lean=clamp((dbt-sv)/(dbt+sv+1),-1,1)*9;G.amp=1.2+clamp(sx/.45,0,1.3)*9;
   const pad=Math.max(tw,82*k);G.tx=pad+(W-2*pad)*((S.m-1)/(END-1));
   if(walkX===null)walkX=G.tx;
   if(reduce)frame(0);
 }
 function frame(t){
-  if(!G.rope)return;
+  if(!G.rope||!S)return;
   const {W,ry,tw,k}=G;
   if(walkX===null)walkX=G.tx||tw;
-  walkX+=((G.tx||walkX)-walkX)*(reduce?1:.06);
-  const fall=S&&S.over&&S.over.reason!=='done';
+  const d=(G.tx||walkX)-walkX,moving=Math.abs(d)>.5&&!reduce;
+  walkX+=reduce?d:Math.sign(d)*Math.min(Math.abs(d),2.6*k);
+  const fall=S.over&&S.over.reason!=='done';
   if(fall&&!reduce)fallY+=(fallY+4)*.08;
-  const sag=10+6*k,wy=ry+sag+(fall?fallY:0);
+  const sag=10+6*k,wy=ry+sag+(fall?fallY:0),sw=moving?Math.sin(t/65)*26:0,bob=moving?-Math.abs(Math.sin(t/65))*3:0;
   const a=(G.lean||0)+(reduce?0:Math.sin(t/(380-clamp(G.amp||1,0,11)*12))*(G.amp||1))+(fall?Math.min(80,fallY):0);
   G.rope.setAttribute('d',`M${tw} ${ry} Q${(tw+walkX)/2} ${ry+sag*.9} ${walkX} ${fall?ry+sag:wy} Q${(walkX+W-tw)/2} ${ry+sag*.9} ${W-tw} ${ry}`);
-  G.wk.setAttribute('transform',`translate(${walkX} ${wy}) scale(${k}) rotate(${a})`);
+  G.wk.setAttribute('transform',`translate(${walkX} ${wy+bob}) scale(${k}) rotate(${a})`);
+  G.legL.setAttribute('transform',`rotate(${sw} 0 -26)`);G.legR.setAttribute('transform',`rotate(${-sw} 0 -26)`);
+  if(!reduce){
+    if(G.cop>0)G.clouds.forEach(c=>c.setAttribute('transform',`translate(${(+c.dataset.x+t*+c.dataset.v)%(W+300)-150} ${c.dataset.y})`));
+    if(G.rop>0)G.rain.setAttribute('transform',`translate(${(t*.04)%10} ${(t*.7)%G.H})`);
+    if(G.storm&&rnd()<.006)flashV=.8;
+    if(flashV>.01){flashV*=.85;G.bolt.setAttribute('opacity',flashV)}else if(flashV){flashV=0;G.bolt.setAttribute('opacity',0)}
+  }
+  const b=$('#bubble');
+  if(innerWidth>=600&&!b.hidden){const bw=b.offsetWidth,left=clamp(walkX-36,8,W-bw-8);
+    b.style.setProperty('--bx',left+'px');b.style.setProperty('--by',(ry+sag+52*k)+'px');b.style.setProperty('--tail',clamp(walkX-left-8,12,bw-28)+'px')}
 }
 function loop(t){frame(t);requestAnimationFrame(loop)}
 const ro=new ResizeObserver(()=>buildScene());ro.observe(svg);
@@ -739,18 +869,17 @@ function save(){if(S&&!S.over)ls.set('tightrope-save',S)}
 function newGame(pid){
   const p=PROFILES.find(x=>x.id===pid);
   S={v:1,pid,m:1,cash:p.cash,inv:0,income:p.income,inc0:p.income,side:0,living:p.living,joy:60,base:p.base,age:p.age,
-    cards:[],loans:[],assets:[],timers:[],inq:[],lates:[],onTime:0,bills:'cash',pay:'cash',ev:null,used:{},lastEv:'',seq:0,
-    laid:0,half:0,k401:0,mkt:0,yield:.04,od:0,crit:0,applied:0,night:false,hadLoan:false,hist:[],rc:null,over:null,score:0,
+    cards:[],loans:[],assets:[],timers:[],inq:[],lates:[],onTime:0,streak:0,bills:'cash',pay:'cash',ev:null,used:{},lastEv:'',seq:0,
+    laid:0,half:0,k401:0,mkt:0,yield:.04,od:0,crit:0,applied:0,night:false,hadLoan:false,hist:[],rc:null,over:null,score:0,got:[],ms:[],tip:'',
     st:{int:0,lint:0,fees:0,cb:0,late:0,zr:0,zb:0,peak:0,pu:0,inv:0}};
   p.cards.forEach(c=>S.cards.push(mkCard(c)));
   p.loans.forEach(l=>addLoan(l.name,l.bal,l.apr,l.n));
   if(pid==='climb')S.assets.push({name:'Car',val:11000,dep:.012});
   S.score=calcScore();S.st.peak=S.score;S.nw0=nw();
   const R=[];startMonth(R);S.rc=null;
-  prevHud={};walkX=null;fallY=0;
+  shown={};evKey='';bubKey='';walkX=null;fallY=0;busy=false;
   $('#ovStart').hidden=true;$('#ovEnd').hidden=true;
   render();
-  toast('Month 1. Pick a choice on the event card, then press End month.','');
 }
 function showStart(){
   const best=ls.get('tightrope-best')||{};
@@ -758,18 +887,6 @@ function showStart(){
   $('#cont').innerHTML=S&&!S.over?`<p><button class="b" id="resume">Resume month ${S.m}</button></p>`:'';
   $('#ovStart').hidden=false;
 }
-const ACH=[
- ['Clean record','No late payments all game',s=>s.st.late===0],
- ['Interest-free year','12 months in a row with $0 card interest',s=>s.st.zb>=12],
- ['800 club','Reach a credit score of 800',s=>s.st.peak>=800],
- ['Rewards hacker','Earn $1,000 in card rewards',s=>s.st.cb>=1000],
- ['Debt-free','Finish owing nothing',s=>debt()<1],
- ['Good leverage','Grow monthly income by $800 or more',s=>s.income+s.side-s.inc0>=800],
- ['Weathered the storm','Get through a layoff with no late payments',s=>!!s.used.layoff&&s.st.late===0],
- ['Fifty grand','Finish with $50,000 net worth',s=>nw()>=50000],
- ['Six figures','Finish with $100,000 net worth',s=>nw()>=100000],
- ['Balanced life','Finish with joy above 60',s=>s.joy>60]
-];
 const RANKS=[[-1e9,'Rope burn'],[10000,'Wobbly walker'],[30000,'Steady stepper'],[55000,'Balancing act'],[85000,'High-wire pro'],[120000,'Leverage legend']];
 function finish(reason){
   S.over={reason};
@@ -778,18 +895,16 @@ function finish(reason){
   const got=done?ACH.filter(a=>a[2](S)).map(a=>a[0]):[];
   const best=ls.get('tightrope-best')||{},prev=best[S.pid];
   const rec=done&&(prev===undefined||pts>prev);if(rec){best[S.pid]=pts;ls.set('tightrope-best',best)}
-  const all=new Set(ls.get('tightrope-ach')||[]);got.forEach(g=>all.add(g));ls.set('tightrope-ach',[...all]);
   ls.del('tightrope-save');
   const why=done?`You made it across all ${END} months.`:reason==='spiral'?`Month ${S.m}: three straight months of critical strain. Your debt was growing faster than you could pay it down.`:`Month ${S.m}: you overdrew your account two months running, and the debt went to collections.`;
-  const intWeeks=S.st.int/(S.living/4.33);
   const lessons=[
-    `<b>${money(S.st.int)}</b> paid in card interest${S.st.int>50?`, about ${intWeeks.toFixed(1)} weeks of bills`:''}. Loan interest: ${money(S.st.lint)}.`,
+    `<b>${money(S.st.int)}</b> paid in card interest${S.st.int>50?`, about ${(S.st.int/(S.living/4.33)).toFixed(1)} weeks of bills`:''}. Loan interest: ${money(S.st.lint)}.`,
     `<b>${money(S.st.cb)}</b> earned in cash back and bonuses.`,
     `<b>${money(S.st.fees)}</b> in fees, and <b>${S.st.late}</b> late payment${S.st.late===1?'':'s'}.`,
     `Monthly income grew by <b>${money(S.income+S.side-S.inc0)}</b>. Investments ${S.st.inv>=0?'gained':'lost'} <b>${money(Math.abs(S.st.inv))}</b> in market moves.`,
     `Peak card utilization: <b>${pc(S.st.pu)}</b>.`
   ];
-  $('#endBody').innerHTML=`<span class="tag ${done?'good':'bad'}">${done?'Final score':'Game over'}</span>
+  $('#endBody').innerHTML=`<span class="tag ${done?'good':'bad'}" style="font-weight:700;color:${done?'var(--gain)':'var(--debt)'}">${done?'Final score':'Game over'}</span>
    <h2>${rank}</h2><p class="lede">${why}${rec?' New best for this starting life.':''}</p>
    <div class="big"><div><small>Score</small><b>${pts.toLocaleString('en-US')}</b></div><div><small>Net worth</small><b class="${n>=0?'gain':'debt'}">${money(n)}</b><small>${sgn(gain)} since month 1</small></div><div><small>Credit score</small><b>${S.score}</b></div><div><small>Debt left</small><b class="${debt()>0?'debt':''}">${money(debt())}</b></div></div>
    <p class="muted">Score = net worth gained + 40 × (credit score − 600).${prev!==undefined?` Previous best: ${prev.toLocaleString('en-US')}.`:''}</p>
@@ -797,10 +912,11 @@ function finish(reason){
    <h3>Achievements</h3><div class="ach">${ACH.map(a=>`<div class="${got.includes(a[0])?'got':''}"><b>${a[0]}</b>${a[1]}</div>`).join('')}</div>
    <div class="btns"><button class="b" id="again">Play again</button><button class="b2" id="pick">Pick another life</button></div>`;
   render();
-  setTimeout(()=>{$('#ovEnd').hidden=false;$('#again').focus()},done||reduce?300:1500);
+  if(done)confetti(120);else shake();
+  setTimeout(()=>{$('#ovEnd').hidden=false;$('#again').focus()},done||reduce?900:1500);
 }
 
-/* ---------- events ---------- */
+/* ---------- input ---------- */
 document.addEventListener('click',ev=>{
   const b=ev.target.closest('button');if(!b)return;const ds=b.dataset;
   if(ds.prof)return newGame(ds.prof);
@@ -808,7 +924,7 @@ document.addEventListener('click',ev=>{
   if(b.id==='again')return newGame(S.pid);
   if(b.id==='pick'){$('#ovEnd').hidden=true;return showStart()}
   if(b.id==='help'||b.id==='restart')return showStart();
-  if(!S||S.over)return;
+  if(!S||S.over||busy)return;
   if(ds.ch!==undefined)return choose(+ds.ch);
   if(ds.pay){S.pay=ds.pay;return render()}
   if(ds.bills){S.bills=ds.bills;toast('Bills will come from '+(ds.bills==='cash'?'cash':cardName(ds.bills))+' starting next month.','');return render()}
@@ -823,19 +939,20 @@ document.addEventListener('click',ev=>{
   if(b.id==='takeLoan')return takeLoan();
   if(b.id==='applyCard')return applyCard();
   if(b.id==='night')return nightOut();
-  if(b.id==='next')return endMonth();
 });
 document.addEventListener('keydown',ev=>{
   if(!S||S.over||!$('#ovStart').hidden||ev.ctrlKey||ev.metaKey||ev.altKey)return;
   if(/^[1-5]$/.test(ev.key))choose(+ev.key-1);
-  else if(ev.key==='n'||ev.key==='N')endMonth();
 });
 
 window.claude?.hot?.snapshot?.(()=>({S}));
 function start(d){
   const saved=d&&d.S&&d.S.v===1?d.S:ls.get('tightrope-save');
-  if(saved&&saved.v===1&&!saved.over){S=saved;render();showStart()}
-  else showStart();
+  if(saved&&saved.v===1&&!saved.over){
+    S=saved;S.got=S.got||[];S.ms=S.ms||[];S.streak=S.streak||0;S.tip=S.tip||'';
+    if(S.ev.done)endMonth();else render();
+    showStart();
+  }else showStart();
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
