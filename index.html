@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tightrope debt game</title>
-<meta name="claude:search" content="A fast month-by-month money game where you walk a tightrope across a night city for three years, using credit cards, loans and investments to grow net worth without falling into a debt spiral. Each month you pick one choice on a dealt event card; the weather turns stormy as debt strain rises, confetti marks milestones, and synthesized sound effects play along, with a mute button. A personal-finance simulator in the spirit of a budgeting board game.">
+<meta name="claude:search" content="A fast month-by-month money game where you walk a tightrope across a night city for three years, using credit cards, loans and investments to grow net worth without falling into a debt spiral. Each month you pick one choice on a dealt event card; the weather turns stormy as debt strain rises, confetti marks milestones, and synthesized sound effects play along, with a mute button. A side panel shows monthly cash flow, upcoming changes, credit score factors and a net worth breakdown, and every choice previews its effects. A personal-finance simulator in the spirit of a budgeting board game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700;900&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
@@ -37,7 +37,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
 .stat small{display:block;color:#c3cdee;font-size:13px}
 .stat .num{font-size:clamp(19px,2.2vw,26px);font-weight:700;line-height:1.15;display:block;white-space:nowrap}
 .stat .num.bad{color:#ff6b9f}.stat .num.good{color:#5ee6bd}
-.stat .meta{font-size:13px;color:#c3cdee;display:none}
+.stat .meta{font-size:13px;color:#c3cdee;display:block;line-height:1.3}
 .meter{height:8px;border-radius:9px;background:#ffffff22;margin-top:6px;position:relative;overflow:hidden}
 .meter i{position:absolute;left:0;top:0;bottom:0;border-radius:9px;background:#5ee6bd;transition:width .5s}
 .meter.strain{background:linear-gradient(90deg,#2fbf93 0 33%,#e7c14a 33% 66%,#ff5b8f 66% 100%)}
@@ -47,10 +47,10 @@ button:disabled{opacity:.42;cursor:not-allowed}
 @keyframes pop{from{opacity:1;transform:translateY(4px)}to{opacity:0;transform:translateY(-18px)}}
 @media(min-width:900px){
   #scene{height:clamp(380px,58vh,560px)}
-  .stage .hud{position:absolute;top:12px;left:0;right:0;grid-template-columns:repeat(7,minmax(0,1fr));z-index:2}
+  .stage .hud{position:absolute;top:12px;left:0;right:0;grid-template-columns:repeat(8,minmax(0,1fr));z-index:2}
   .stage .stat{background:#081536d9;border:1px solid #ffffff1f}
   .stat .meta{display:block}
-  .ev{margin-top:-64px}
+  .play{margin-top:-64px}
 }
 .bubble{position:absolute;left:var(--bx,16px);top:var(--by,60%);max-width:min(340px,62%);background:#fff;color:#0b1630;border-radius:14px;padding:8px 12px;font-size:15px;line-height:1.35;box-shadow:0 8px 22px #0007;z-index:1;pointer-events:none}
 .bubble::before{content:"";position:absolute;top:-8px;left:var(--tail,24px);border:8px solid transparent;border-top:0;border-bottom-color:#fff}
@@ -76,7 +76,9 @@ button:disabled{opacity:.42;cursor:not-allowed}
 .conf{position:fixed;inset:0;pointer-events:none;z-index:20;overflow:hidden}
 .cf{position:absolute;top:-14px;width:9px;height:14px;border-radius:2px;animation:fall 1.6s cubic-bezier(.3,.6,.6,1) forwards}
 @keyframes fall{to{transform:translate(var(--dx),105vh) rotate(var(--r))}}
-.ev{position:relative;z-index:2;max-width:780px;margin-left:auto;margin-right:auto;background:var(--panel);color:var(--ink);border-radius:20px;overflow:hidden;box-shadow:0 18px 48px #0009}
+.play{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);position:relative;z-index:2;align-items:start}
+@media(min-width:1100px){.play{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}}
+.ev{position:relative;z-index:2;background:var(--panel);color:var(--ink);border-radius:20px;overflow:hidden;box-shadow:0 18px 48px #0009}
 .ev.deal{animation:deal .5s cubic-bezier(.2,.9,.3,1.15)}
 .ev.out{transition:transform .28s ease-in,opacity .28s;transform:translateX(90px) rotate(5deg);opacity:0}
 @keyframes deal{from{opacity:0;transform:translateY(60px) rotate(-3deg) scale(.95)}}
@@ -97,6 +99,25 @@ button:disabled{opacity:.42;cursor:not-allowed}
 .choice:not(:disabled):hover{border-color:var(--t);transform:translateY(-2px)}
 .choice .k{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:7px;background:var(--line);color:var(--sub);font-size:13px;margin-right:8px}
 .choice .cost{font-family:"Red Hat Display",sans-serif;color:var(--debt);flex:none}
+.choice .cl{display:flex;align-items:flex-start}
+.choice small{display:block;font-size:13px;font-weight:500;color:var(--sub);margin-top:3px;line-height:1.3}
+.choice small.cn{color:var(--debt)}
+.choice.picked small{color:#fff;opacity:.9}
+.info{background:var(--panel);color:var(--ink);border-radius:20px;padding:18px clamp(16px,2vw,22px);box-shadow:0 18px 48px #0009;display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}
+.info h3{font-size:16px;margin:0 0 6px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.info h3 span{font:500 13px "Red Hat Text",sans-serif;color:var(--sub)}
+.fl{display:flex;justify-content:space-between;gap:10px;font-size:15px;padding:2px 0}
+.fl span:last-child{font-family:"Red Hat Display",sans-serif;font-weight:700;white-space:nowrap}
+.fl.tot{border-top:1px solid var(--line);margin-top:4px;padding-top:6px;font-size:16px}
+.fl.sub{color:var(--sub);font-size:14px}
+.flbar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--soft);margin:6px 0 8px}
+.flbar i{display:block;height:100%;min-width:0}
+.keys{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--sub);margin-bottom:6px}
+.keys b{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.upc{list-style:none;margin:0;padding:0}
+.upc li{font-size:15px;padding:5px 0;border-top:1px solid var(--line)}
+.upc li:first-child{border-top:0}
+.upc em{font-style:normal;font-weight:700;color:var(--sub);font-size:13px;margin-right:6px}
 .choice.picked{background:var(--t);color:#fff;border-color:var(--t);opacity:1;transform:scale(1.03)}
 .choice.picked .cost,.choice.picked .k{color:#fff;background:none}
 .hint{margin:12px 0 0;font-size:15px;color:var(--sub)}
@@ -161,7 +182,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
 .ach .got b{color:var(--gain)}
 .lessons{margin:0 0 16px;padding:0;list-style:none}
 .lessons li{padding:8px 0;border-top:1px solid var(--line)}
-@media(max-width:520px){.cc{grid-template-columns:92px minmax(0,1fr);gap:10px}.face{padding:5px 7px}.ev{border-radius:0;margin-left:0;margin-right:0}}
+@media(max-width:520px){.hud{grid-template-columns:repeat(2,minmax(0,1fr))}.cc{grid-template-columns:92px minmax(0,1fr);gap:10px}.face{padding:5px 7px}.ev{border-radius:0;margin-left:0;margin-right:0}}
 @media(prefers-reduced-motion:reduce){.pop,.toast,.flt,.banner,.ev.deal,.bubble.say,.cf{animation:none}.cf,.flt{display:none}.ev.out{transition:none}}
 </style>
 </head>
@@ -183,7 +204,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
   <div class="bubble" id="bubble"></div>
 </section>
 <main class="wrap">
-  <article class="ev" id="event"></article>
+  <div class="play"><article class="ev" id="event"></article><aside class="info" id="info" aria-label="Your money at a glance"></aside></div>
   <div class="grid">
     <div class="col">
       <article class="card" id="moves"></article>
@@ -295,16 +316,15 @@ function payDown(amt){
   });
 }
 function late(why){fxBad=true;S.lates.push(S.m);S.st.late++;S.lateNow=true;toast(why+'. Reported late: credit score hit.','bad')}
-function calcScore(){
-  const lim=S.cards.reduce((a,c)=>a+c.limit,0),u=util();
-  let s=600+S.base+Math.min(100,S.onTime*3);
-  s-=Math.min(230,S.lates.reduce((a,m)=>a+Math.max(20,85-(S.m-m)*2.5),0));
-  s+=!lim?0:u<=0.001?30:u<.1?45:u<.3?25:u<.5?0:u<.75?-35:-70;
-  s+=Math.min(30,(S.age+S.m)*.6);
-  s+=(S.cards.length?10:0)+(S.hadLoan?10:0);
-  s-=S.inq.filter(m=>S.m-m<12).length*7;
-  return clamp(Math.round(s),300,850);
+function scoreParts(){
+  const lim=S.cards.reduce((a,c)=>a+c.limit,0),u=util(),ni=S.inq.filter(m=>S.m-m<12).length;
+  return{base:600+S.base,u,ni,
+    hist:Math.min(100,S.onTime*3)-Math.min(230,S.lates.reduce((a,m)=>a+Math.max(20,85-(S.m-m)*2.5),0)),
+    ut:!lim?0:u<=0.001?30:u<.1?45:u<.3?25:u<.5?0:u<.75?-35:-70,
+    age:Math.min(30,(S.age+S.m)*.6)+(S.cards.length?10:0)+(S.hadLoan?10:0),
+    inq:-ni*7};
 }
+function calcScore(){const p=scoreParts();return clamp(Math.round(p.base+p.hist+p.ut+p.age+p.inq),300,850)}
 
 /* ---------- events ---------- */
 const payTip='Medical bills are often negotiable. Ask about a 0% plan before you put one on a card.';
@@ -457,6 +477,43 @@ const EV=[
      {t:'Keep it',tip:'You keep the higher rate, but avoid the hard inquiry.'}]}
 ];
 const EVM=Object.fromEntries(EV.map(e=>[e.id,e]));
+const HINTS={
+ cert:['+$250/mo pay, starting in 2 months','Nothing changes'],
+ course:['+$650/mo pay in 5 months · −6 joy','Nothing changes'],
+ freelance:['+$350/mo side income from next month · −5 joy','Nothing changes'],
+ truck:['45% chance of +$300/mo in 3 months; otherwise the money is gone','Nothing changes'],
+ crypto:['30% chance of $6,000 back in 2 months; otherwise about $400','Nothing changes'],
+ review:['60% chance of +$300/mo pay','Nothing changes'],
+ offer:['+$550/mo pay, +$150/mo costs · −8 joy','+4 joy'],
+ match:['−$200/mo cash, +$400/mo into investments','Nothing changes'],
+ layoff:['No paycheck for 2 months','Half pay for 3 months · −8 joy'],
+ bonus:['$2,500 goes to your highest-rate cards','+$2,500 invested','+25 joy, no money kept'],
+ refund:['$900 goes to your highest-rate cards','+$900 cash','+18 joy, no money kept'],
+ gift:['+$300 cash · +5 joy'],
+ medical:['One-time cost','$142/mo for 6 months at 0%'],
+ phone:['One-time cost','+10 joy','$300/mo for 4 months at 0% · +10 joy'],
+ dental:['One-time cost','A $2,600 bill arrives in 3 months'],
+ repair:['One-time cost','+$120/mo costs for 6 months · −10 joy'],
+ cardead:['A $9,000 car that loses about 1% a month',
+   (s,d)=>d.apr?`${money(pmt(9000,(d.apr+.01)/12,48))}/mo for 48 months at ${pc(d.apr+.01)}`:'Not available at your score',
+   (s,d)=>d.apr?`${money(pmt(32000,d.apr/12,60))}/mo for 60 months at ${pc(d.apr)} · +15 joy`:'Not available at your score',
+   '+$110/mo costs · −10 joy'],
+ vacation:['+30 joy','+16 joy','−6 joy'],
+ concert:['+12 joy','−4 joy'],
+ tv:['$250/mo for 6 months; miss one and 26.99% interest back-dates · +14 joy','+8 joy','−2 joy'],
+ storecard:['New $1,000 card at 29.99% with $400 on it · hard inquiry · +10 joy','+10 joy','−2 joy'],
+ payday:['+$600 cash now, $690 due next month','Nothing changes'],
+ cli:[(s,d)=>`Limit +${money(d.add)}; utilization drops`,'Nothing changes'],
+ bt:['Hard inquiry · approval likely at 680+','Nothing changes'],
+ premium:['Hard inquiry · $95/yr fee · 2.5% back · $400 bonus','Nothing changes'],
+ crash:['Markets rebound faster for 8 months','Investments turn into cash at the low'],
+ rent:['+$200/mo costs','−$150/mo costs · −6 joy','−$350/mo costs · −12 joy'],
+ dog:['+$90/mo costs · +30 joy','−3 joy'],
+ wedding:['+18 joy','+3 joy'],
+ fraud:['The $640 charge is removed','You pay the $640'],
+ refi:[(s,d)=>{const l=loan(d.id);return l?`Payment ${money(l.pay)} → ${money(pmt(l.bal,d.apr/12,Math.max(1,l.n)))}/mo · hard inquiry`:''},'Nothing changes']
+};
+Object.entries(HINTS).forEach(([id,hs])=>hs.forEach((h,i)=>{if(EVM[id]&&EVM[id].ch[i])EVM[id].ch[i].h=h}));
 
 function draw(){
   let e;
@@ -643,7 +700,7 @@ function coachLine(){
   return 'Adjust cards and investments below if you like, then pick a choice.';
 }
 let evKey='',hudBuilt=false,shown={},bubKey='';
-const HUDK=[['nw','Net worth'],['cash','Cash'],['inv','Invested'],['debt','Total debt'],['score','Credit score']];
+const HUDK=[['nw','Net worth'],['inc','Monthly income'],['cash','Cash'],['inv','Invested'],['debt','Total debt'],['score','Credit score']];
 const statEl=k=>document.querySelector(`.stat[data-k="${k}"]`);
 function tween(k,v,f){
   const el=statEl(k).querySelector('.num'),from=shown[k];shown[k]=v;
@@ -662,7 +719,8 @@ function renderHud(){
   set('nw',n>=0?'good':'bad',S.rc?`${sgn(S.rc.dn)} last month`:'Starting point');tween('nw',n,money);
   set('cash',S.cash<0?'bad':'',`${(S.cash/S.living).toFixed(1)} months of bills`);tween('cash',S.cash,money);
   set('inv','','Index fund, about 7%/yr');tween('inv',S.inv,money);
-  set('debt',dt>0?'bad':'',S.st.zr?`Interest-free ${S.st.zr} mo running`:`Income ${money(S.income+S.side)}/mo`);tween('debt',dt,money);
+  const F=flow();set('inc',F.left<0?'bad':'',`${F.left<0?'Short':'Left over'} ${money(Math.abs(F.left))}/mo`);tween('inc',F.inc,money);
+  set('debt',dt>0?'bad':'',S.st.zr?`Interest-free ${S.st.zr} mo running`:`Cards ${money(cardDebt())} · loans ${money(dt-cardDebt())}`);tween('debt',dt,money);
   set('score',S.score>=740?'good':S.score<620?'bad':'',S.streak?`On-time streak: ${S.streak} mo`:'Updates each statement');tween('score',S.score,x=>String(Math.round(x)));
   const ss=statEl('strain');ss.querySelector('.num').className='num '+z[1];ss.querySelector('.num').textContent=z[0]+(S.crit?` ${S.crit}/3`:'');ss.querySelector('i').style.width=clamp(sx/.6,0,1)*100+'%';
   const sj=statEl('joy'),ji=sj.querySelector('i');sj.querySelector('.num').className='num '+(S.joy<20?'bad':'');sj.querySelector('.num').textContent=Math.round(S.joy);ji.style.width=S.joy+'%';ji.style.background=S.joy<20?'#ff6b9f':'#5ee6bd';
@@ -677,7 +735,8 @@ function renderEvent(){
    <h2>${esc(e.title)}</h2><p class="lede">${val(e.text,d)}</p>`+
    (costly&&!S.ev.done?`<div class="paywith"><span>Pay with</span>${methods.map(x=>`<button class="s ${S.pay===x.id?'on':''}" data-pay="${x.id}">${esc(x.l)}<small>${money(x.a)} ${x.id==='cash'?'on hand':'available'}</small></button>`).join('')}</div>`:'')+
    `<div class="choices">${chs.map((c,i)=>{const cost=val(c.c,d)||0,dis=S.ev.done||(c.dis&&c.dis(S,d))||(cost>0&&!canPay(S.pay,cost));
-     return `<button class="choice ${S.ev.pick===i?'picked':''}" data-ch="${i}" ${dis?'disabled':''}><span><span class="k">${i+1}</span>${esc(c.t)}</span>${cost?`<span class="cost">${money(cost)}</span>`:''}</button>`}).join('')}</div>`+
+     const h=val(c.h,d)||'';
+     return `<button class="choice ${S.ev.pick===i?'picked':''}" data-ch="${i}" ${dis?'disabled':''}><span class="cl"><span class="k">${i+1}</span><span>${esc(c.t)}${h?`<small>${esc(h)}</small>`:''}${cost&&!S.ev.done?`<small class="cn">${esc(costNote(cost))}</small>`:''}</span></span>${cost?`<span class="cost">${money(cost)}</span>`:''}</button>`}).join('')}</div>`+
    (greyed?`<p class="hint">Greyed-out choices cost more than the selected method can cover. Switch methods, or borrow below.</p>`:'')+
    `<p class="hint"><b>Coach:</b> ${esc(coachLine())}</p></div>`;
   if(key!==evKey){if(evKey)SFX.deal();evKey=key;box.classList.remove('out','deal');if(!reduce){void box.offsetWidth;box.classList.add('deal')}}
@@ -714,11 +773,76 @@ function renderBubble(){
   const b=$('#bubble');
   if(t!==bubKey){bubKey=t;b.innerHTML=t;b.hidden=!t;b.classList.remove('say');if(!reduce&&t){void b.offsetWidth;b.classList.add('say')}}
 }
+function costNote(cost){
+  if(S.pay==='cash')return S.cash>=cost?`Cash left: ${money(S.cash-cost)} (${((S.cash-cost)/S.living).toFixed(1)} months of bills)`:'Not enough cash';
+  const c=card(S.pay);if(!c)return '';
+  if(avail(c)<cost)return `Over the ${c.name} limit`;
+  const r=curApr(c);
+  return `${c.name} balance → ${money(c.bal+cost)} · `+(r?`≈${money(cost*r/12)}/mo interest if carried`:`0% for ${c.promo} more months`);
+}
+function flow(){
+  const L=[],pay=S.laid>0?0:S.half>0?Math.round(S.income*.5):S.income;
+  L.push(['pay','Take-home pay'+(S.laid>0?' (laid off)':S.half>0?' (temp gig, half pay)':''),pay]);
+  if(S.side)L.push(['pay','Side income',S.side]);
+  if(S.k401&&!S.laid)L.push(['ret','Retirement (+$'+S.k401+' match, invested)',-S.k401]);
+  L.push(['bill','Rent and bills',-S.living]);
+  const lp=S.loans.reduce((a,l)=>a+Math.min(l.pay,l.bal*(1+l.apr/12)),0);if(lp>0.5)L.push(['loan','Loan payments',-lp]);
+  const ci=S.cards.reduce((a,c)=>a+(c.auto==='full'&&S.cash>=c.bal?0:Math.max(0,c.bal)*curApr(c)/12),0);if(ci>0.5)L.push(['int','Card interest if balances stay',-ci]);
+  const inc=L.filter(x=>x[2]>0).reduce((a,x)=>a+x[2],0),left=L.reduce((a,x)=>a+x[2],0);
+  return{L,inc,left,mins:S.cards.reduce((a,c)=>a+Math.max(0,c.min-c.paid),0)};
+}
+const FC={bill:'#6d7ba3',loan:'#e2502a',ret:'#6fa0ff',int:'#e0115f',left:'#14b88c',short:'#e0115f'};
+function renderInfo(){
+  const F=flow(),base=Math.max(F.inc,1),neg=F.left<0;
+  const segs=F.L.filter(x=>x[2]<0).map(x=>[x[0],-x[2]]);if(!neg)segs.push(['left',F.left]);
+  const tot=Math.max(base,segs.reduce((a,x)=>a+x[1],0));
+  const cf=`<section><h3>Monthly cash flow <span>${S.laid>0?S.laid+' more months unpaid':S.half>0?S.half+' more months at half pay':'a typical month'}</span></h3>
+    <div class="flbar" role="img" aria-label="Where your income goes">${segs.map(x=>`<i style="width:${x[1]/tot*100}%;background:${FC[x[0]]}"></i>`).join('')}</div>
+    <div class="keys">${[...new Set(segs.map(x=>x[0]))].map(k=>`<span><b style="background:${FC[k]}"></b>${{bill:'Bills',loan:'Loans',ret:'Retirement',int:'Interest',left:'Left over'}[k]}</span>`).join('')}</div>
+    ${F.L.map(x=>`<div class="fl"><span>${esc(x[1])}</span><span class="${x[2]>0?'gain':'debt'}">${sgn(x[2])}</span></div>`).join('')}
+    <div class="fl tot"><span>${neg?'Short each month':'Left over each month'}</span><span class="${neg?'debt':'gain'}">${sgn(F.left)}</span></div>
+    ${F.mins>0.5?`<div class="fl sub"><span>Card minimums still due this month</span><span>${money(F.mins)}</span></div>`:''}</section>`;
+  const U=[];
+  S.timers.forEach(t=>{const n=t.m-S.m,w=n<=0?'next month':n===1?'next month':`in ${n} months`;
+    if(t.k==='raise')U.push(['+','+'+money(t.v)+'/mo raise '+w]);
+    else if(t.k==='side')U.push(['+','+'+money(t.v)+'/mo side income '+w]);
+    else if(t.k==='living'&&t.v)U.push([t.v<0?'+':'−',(t.v<0?'Costs drop ':'Costs rise ')+money(Math.abs(t.v))+'/mo '+w]);
+    else if(t.k==='bill')U.push(['−',money(t.v)+' bill arrives '+w]);
+    else if(t.k==='truck')U.push(['?','Food truck result '+w]);
+    else if(t.k==='crypto')U.push(['?','Coin result '+w]);});
+  if(S.laid>0)U.push(['−',`No paycheck for ${S.laid} more month${S.laid>1?'s':''}`]);
+  if(S.half>0)U.push(['−',`Half pay for ${S.half} more month${S.half>1?'s':''}`]);
+  S.cards.forEach(c=>{
+    if(c.promo>0&&c.bal>1)U.push(['!',`${c.name}: 0% ends in ${c.promo} mo; ${money(c.bal)} left, then ${pc(c.apr)}`]);
+    if(c.bonus)U.push(['+',`Spend ${money(Math.max(0,c.bonus.need-c.bonus.spent))} more on ${c.name} within ${c.bonus.left} mo for a ${money(c.bonus.amt)} bonus`]);
+    if(c.pen>0)U.push(['!',`${c.name}: penalty APR for ${c.pen} more on-time months`]);
+  });
+  S.loans.forEach(l=>{if(l.payday)U.push(['!',`Payday loan: ${money(l.bal)} due at the end of this month`]);
+    else if(l.n<=6)U.push(['+',`${l.name} paid off in ${l.n} mo, freeing ${money(l.pay)}/mo`]);
+    if(l.defer)U.push(['!',`${l.name}: miss a payment and interest back-dates at ${pc(l.defer)}`])});
+  if(S.cash<0)U.push(['!','Overdrawn: fix it this month or it goes to collections']);
+  const up=`<section><h3>Coming up</h3><ul class="upc">${U.length?U.map(x=>`<li><em>${x[0]==='+'?'Good':x[0]==='−'?'Cost':x[0]==='?'?'Pending':'Watch'}</em>${esc(x[1])}</li>`).join(''):'<li class="muted">Nothing scheduled.</li>'}</ul></section>`;
+  const P=scoreParts(),pt=v=>`${v>=0?'+':'−'}${Math.abs(Math.round(v))}`;
+  const cs=`<section><h3>Credit score: ${S.score} <span>updates at each statement</span></h3>
+    <div class="fl"><span>Payment history: ${S.onTime} on time, ${S.st.late} late</span><span class="${P.hist>=0?'gain':'debt'}">${pt(P.hist)}</span></div>
+    <div class="fl"><span>Card utilization now: ${pc(P.u)} <small class="muted">(best under 10%)</small></span><span class="${P.ut>=25?'gain':P.ut<0?'debt':''}">${pt(P.ut)}</span></div>
+    <div class="fl"><span>Hard inquiries this year: ${P.ni}</span><span class="${P.inq<0?'debt':''}">${pt(P.inq)}</span></div>
+    <div class="fl"><span>Account age and mix</span><span class="gain">${pt(P.age)}</span></div>
+    <div class="fl sub"><span>${loanApr(S.score)?`Personal loans offered at ${pc(loanApr(S.score))}`:'Personal loans: denied below 600'}</span><span></span></div></section>`;
+  const av=assetVal(),cd=cardDebt(),ld=S.loans.reduce((a,l)=>a+l.bal,0);
+  const nwS=`<section><h3>Net worth: ${money(nw())}</h3>
+    <div class="fl"><span>Cash</span><span class="${S.cash<0?'debt':''}">${money(S.cash)}</span></div>
+    <div class="fl"><span>Invested</span><span>${money(S.inv)}</span></div>
+    ${av?`<div class="fl"><span>${esc(S.assets.map(a=>a.name).join(', '))} (value)</span><span>${money(av)}</span></div>`:''}
+    <div class="fl"><span>Card balances</span><span class="${cd?'debt':''}">${cd?'−':''}${money(cd)}</span></div>
+    <div class="fl"><span>Loans</span><span class="${ld?'debt':''}">${ld?'−':''}${money(ld)}</span></div></section>`;
+  $('#info').innerHTML=cf+up+cs+nwS;
+}
 function render(){
   if(!S)return;
   $('#when').textContent=`${MN[(S.m-1)%12]} · Year ${Math.ceil(S.m/12)} · Month ${S.m} of ${END}`;
   $('#prog').style.width=((S.m-1)/END*100)+'%';
-  renderHud();renderEvent();renderWallet();renderBubble();sceneState();save();
+  renderHud();renderEvent();renderInfo();renderWallet();renderBubble();sceneState();save();
 }
 
 /* ---------- sound ---------- */
@@ -776,7 +900,8 @@ function floaters(items){
   const f=$('#floats');
   items.forEach((x,i)=>{const el=document.createElement('div');el.className='flt '+(x[1]>=0?'up':'dn');
     el.innerHTML=`${esc(sgn(x[1]))}<small>${esc(x[0])}</small>`;
-    el.style.left=clamp(walkX,90,G.W-90)+'px';el.style.top=(clamp(G.ry-100*G.k,innerWidth>=900?96:12,G.H)+i*24)+'px';el.style.animationDelay=(i*.12)+'s';
+    const top0=innerWidth>=900?$('#hud').offsetHeight+70:G.ry-90*G.k;
+    el.style.left=clamp(walkX+150*G.k,90,G.W-90)+'px';el.style.top=(Math.max(12,top0)+i*24)+'px';el.style.animationDelay=(i*.12)+'s';
     f.appendChild(el);setTimeout(()=>el.remove(),2800)});
 }
 const bq=[];let bOn=false;
