@@ -608,7 +608,7 @@ function endMonth(){
   if(S.inv>0){const g=S.inv*r;S.inv+=g;S.st.inv+=g;R.push(['Investments',g])}
   if(S.cash>0){const y=S.cash*S.yield/12;S.cash+=y;R.push(['Savings interest',y])}
   S.assets.forEach(a=>a.val*=1-a.dep);
-  if(!SIM)joy(-5);
+  joy(-5);
   if(S.cash<-0.5){S.od++;S.cash-=35;S.st.fees+=35;late('Account overdrawn');R.push(['Overdraft fee',-35]);
     if(S.od>=2){S.score=calcScore();return finish('collections')}
     toast('Overdrawn. Fix it next month or it goes to collections.','bad')}
@@ -697,7 +697,7 @@ function outlook(){
         const d=S.ev.d,c=choicesFor(EVM[S.ev.id],d)[i],cost=val(c.c,d)||0;
         if(cost>0)charge(S.pay,cost);
         c.go&&c.go(S,d);S.ev.done=true;
-        let g=0;while(!S.over&&g++<40)endMonth();
+        let g=0;while(!S.over&&g++<40){if(S.joy<25&&!S.night&&S.cash>=90){S.cash-=90;joy(8);S.night=true}endMonth()}
         res.push({nw:nw(),fail:!!(S.over&&S.over.reason!=='done'),m:S.m});
       }
       const v=res.map(r=>r.nw).sort((a,b)=>a-b),f=res.filter(r=>r.fail);
@@ -790,7 +790,7 @@ function renderEvent(){
      return `<button class="choice ${S.ev.pick===i?'picked':''}" data-ch="${i}" ${dis?'disabled':''}><span class="cl"><span class="k">${i+1}</span><span>${esc(c.t)}${h?`<small>${esc(h)}</small>`:''}${cost&&!S.ev.done?`<small class="cn">${esc(costNote(cost))}</small>`:''}${ol}</span></span>${cost?`<span class="cost">${money(cost)}</span>`:''}</button>`}).join('')}</div>`+
    (greyed?`<p class="hint">Greyed-out choices cost more than the selected method can cover. Switch methods, or borrow below.</p>`:'')+
    `<p class="hint"><b>Coach:</b> ${esc(coachLine())}</p>`+
-   `<p class="hint">${showProj?'Outlooks run each choice to month 36 with your current autopay and bill settings, across 20 simulated markets, assuming no other surprises.':'Outlooks are hidden.'} <button class="s" id="projT" style="min-height:36px;padding:2px 10px;font-size:14px">${showProj?'Hide outlooks':'Show outlooks'}</button></p></div>`;
+   `<p class="hint">${showProj?'Outlooks run each choice to month 36 with your current autopay and bill settings, across 20 simulated markets, assuming no other surprises. Joy counts too: whenever joy falls below 25 the outlook buys a $90 night out, and burnout can still strike.':'Outlooks are hidden.'} <button class="s" id="projT" style="min-height:36px;padding:2px 10px;font-size:14px">${showProj?'Hide outlooks':'Show outlooks'}</button></p></div>`;
   if(key!==evKey){if(evKey)SFX.deal();evKey=key;box.classList.remove('out','deal');if(!reduce){void box.offsetWidth;box.classList.add('deal')}}
 }
 function renderWallet(){
