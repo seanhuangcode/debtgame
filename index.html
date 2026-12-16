@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tightrope debt game</title>
-<meta name="claude:search" content="A fast month-by-month money game where you walk a tightrope across a night city for three years, using credit cards, loans and investments to grow net worth without falling into a debt spiral. Each month you pick one choice on a dealt event card; the weather turns stormy as debt strain rises, confetti marks milestones, and synthesized sound effects play along, with a mute button. A side panel shows monthly cash flow, upcoming changes, credit score factors and a net worth breakdown, and every choice previews its effects. A personal-finance simulator in the spirit of a budgeting board game.">
+<meta name="claude:search" content="A fast month-by-month money game where you walk a tightrope across a night city for three years, using credit cards, loans and investments to grow net worth without falling into a debt spiral. Each month you pick one choice on a dealt event card; the weather turns stormy as debt strain rises, confetti marks milestones, and synthesized sound effects play along, with a mute button. A side panel shows monthly cash flow, upcoming changes, credit score factors and a net worth breakdown, and every choice previews its effects and a simulated 36-month net worth outlook. A personal-finance simulator in the spirit of a budgeting board game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700;900&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
@@ -103,6 +103,13 @@ button:disabled{opacity:.42;cursor:not-allowed}
 .choice small{display:block;font-size:13px;font-weight:500;color:var(--sub);margin-top:3px;line-height:1.3}
 .choice small.cn{color:var(--debt)}
 .choice.picked small{color:#fff;opacity:.9}
+.choice small.ol{color:var(--ink);font-weight:700}
+.choice small.ol.best{color:var(--gain)}
+.choice small.ol.bad{color:var(--debt)}
+.ob{display:block;height:5px;border-radius:3px;background:var(--line);margin-top:5px;overflow:hidden;width:100%;min-width:120px}
+.ob i{display:block;height:100%;background:var(--gain);border-radius:3px}
+.ob.bad i{background:var(--debt)}
+.choice.picked .ob{background:#ffffff44}.choice.picked .ob i{background:#fff}
 .info{background:var(--panel);color:var(--ink);border-radius:20px;padding:18px clamp(16px,2vw,22px);box-shadow:0 18px 48px #0009;display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}
 .info h3{font-size:16px;margin:0 0 6px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .info h3 span{font:500 13px "Red Hat Text",sans-serif;color:var(--sub)}
@@ -244,7 +251,7 @@ const sgn=n=>(Math.round(n)>=0?'+':'')+money(n);
 const short=n=>{const a=Math.abs(n);return(n<0?'−':'')+'$'+(a>=1e4?(a/1e3).toFixed(0)+'k':a>=1e3?(a/1e3).toFixed(1)+'k':Math.round(a))};
 const pc=x=>(Math.round(x*1000)/10)+'%';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const rnd=Math.random;
+let rndF=Math.random;const rnd=()=>rndF();
 const gauss=()=>{let u=0,v=0;while(!u)u=rnd();while(!v)v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
 const pmt=(P,r,n)=>r?P*r/(1-Math.pow(1+r,-n)):P/n;
 const val=(x,d)=>typeof x==='function'?x(S,d):x;
@@ -252,7 +259,8 @@ const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec
 const END=36;
 const COLS=['#1f4fbf','#b3124f','#0f7b6c','#5a3fc0','#3a4358'];
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let S=null,busy=false,fxBad=false;
+let S=null,busy=false,fxBad=false,SIM=false,showProj=true;
+try{showProj=localStorage.getItem('tightrope-proj')!=='off'}catch(e){}
 
 const PROFILES=[
  {id:'steady',name:'Steady starter',lvl:'Easy',blurb:'Solid job, one clean card, $3,000 saved.',income:4200,living:2700,cash:3000,base:40,age:20,
@@ -516,6 +524,7 @@ const HINTS={
 Object.entries(HINTS).forEach(([id,hs])=>hs.forEach((h,i)=>{if(EVM[id]&&EVM[id].ch[i])EVM[id].ch[i].h=h}));
 
 function draw(){
+  if(SIM)return{id:S.ev.id,done:true,pick:-1,tip:'',d:{}};
   let e;
   if(S.m===1)e=EVM.cert;
   else{
@@ -599,7 +608,7 @@ function endMonth(){
   if(S.inv>0){const g=S.inv*r;S.inv+=g;S.st.inv+=g;R.push(['Investments',g])}
   if(S.cash>0){const y=S.cash*S.yield/12;S.cash+=y;R.push(['Savings interest',y])}
   S.assets.forEach(a=>a.val*=1-a.dep);
-  joy(-5);
+  if(!SIM)joy(-5);
   if(S.cash<-0.5){S.od++;S.cash-=35;S.st.fees+=35;late('Account overdrawn');R.push(['Overdraft fee',-35]);
     if(S.od>=2){S.score=calcScore();return finish('collections')}
     toast('Overdrawn. Fix it next month or it goes to collections.','bad')}
@@ -668,6 +677,48 @@ function choose(i){
   reduce?out():setTimeout(out,380);
 }
 
+/* ---------- 36-month outlook ---------- */
+const mulberry=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const projCache=new Map();
+function outlook(){
+  if(!showProj||!S||S.ev.done||S.over)return null;
+  const snap=JSON.stringify(S);
+  if(projCache.has(snap))return projCache.get(snap);
+  const real=S,rf=rndF,fb=fxBad,d0=real.ev.d,chs=choicesFor(EVM[real.ev.id],d0),RUNS=20;
+  const blocked=chs.map(c=>{const cost=val(c.c,d0)||0;return!!(c.dis&&c.dis(real,d0))||(cost>0&&!canPay(real.pay,cost))});
+  const out=[];
+  SIM=true;
+  try{
+    chs.forEach((c0,i)=>{
+      if(blocked[i]){out.push(null);return}
+      const res=[];
+      for(let k=0;k<RUNS;k++){
+        S=JSON.parse(snap);rndF=mulberry(Math.imul(k+1,2654435761));rndF();rndF();
+        const d=S.ev.d,c=choicesFor(EVM[S.ev.id],d)[i],cost=val(c.c,d)||0;
+        if(cost>0)charge(S.pay,cost);
+        c.go&&c.go(S,d);S.ev.done=true;
+        let g=0;while(!S.over&&g++<40)endMonth();
+        res.push({nw:nw(),fail:!!(S.over&&S.over.reason!=='done'),m:S.m});
+      }
+      const v=res.map(r=>r.nw).sort((a,b)=>a-b),f=res.filter(r=>r.fail);
+      out.push({med:v.reduce((a,x)=>a+x,0)/RUNS,lo:v[Math.floor(RUNS*.1)],hi:v[Math.ceil(RUNS*.9)-1],fail:f.length/RUNS,failM:f.length?f.map(r=>r.m).sort((a,b)=>a-b)[f.length>>1]:0});
+    });
+  }finally{S=real;rndF=rf;fxBad=fb;SIM=false}
+  const ok=out.filter(o=>o&&o.fail<.5).sort((a,b)=>b.med-a.med);
+  if(ok.length>1&&ok[0].med-ok[1].med>100)ok[0].best=true;
+  if(projCache.size>30)projCache.clear();
+  projCache.set(snap,out);
+  return out;
+}
+function outlookHtml(o,O){
+  if(!o)return '';
+  const vals=O.filter(x=>x&&x.fail<.5).map(x=>x.med),lo=Math.min(...vals),mx=Math.max(...vals),base=lo-Math.max(1000,(mx-lo)*1.2),w=clamp((o.med-base)/(mx-base||1),.05,1)*100,gap=o.med-mx;
+  const spread=o.hi-o.lo>Math.max(1500,Math.abs(o.med)*.15);
+  const txt=o.fail>=.5?`Rope snaps around month ${o.failM} in ${Math.round(o.fail*100)}% of outlooks`
+    :`Month 36 outlook: about ${short(o.med)} net worth${spread?` (${short(o.lo)} to ${short(o.hi)})`:''}${o.best?' · best':gap<-100?` · ${short(gap)} vs best`:''}${o.fail>0?` · ${Math.round(o.fail*100)}% chance of falling`:''}`;
+  return `<small class="ol ${o.fail>=.5?'bad':o.best?'best':''}">${esc(txt)}</small><span class="ob ${o.fail>=.5?'bad':''}"><i style="width:${o.fail>=.5?100:w}%"></i></span>`;
+}
+
 /* ---------- rendering ---------- */
 const TC={Emergency:'#d7104f',Shock:'#d7104f',Trap:'#d7104f',Alert:'#d7104f',Opportunity:'#0c8f6f',Career:'#0c8f6f',Windfall:'#0c8f6f',Temptation:'#e2502a',Gamble:'#e2502a',Offer:'#2f5fe0',Market:'#2f5fe0',Rates:'#2f5fe0',Life:'#2f5fe0'};
 const ic=p=>`<svg viewBox="0 0 48 48" aria-hidden="true">${p}</svg>`;
@@ -726,7 +777,7 @@ function renderHud(){
   const sj=statEl('joy'),ji=sj.querySelector('i');sj.querySelector('.num').className='num '+(S.joy<20?'bad':'');sj.querySelector('.num').textContent=Math.round(S.joy);ji.style.width=S.joy+'%';ji.style.background=S.joy<20?'#ff6b9f':'#5ee6bd';
 }
 function renderEvent(){
-  const box=$('#event'),e=EVM[S.ev.id],d=S.ev.d,chs=choicesFor(e,d),costly=chs.some(c=>val(c.c,d)>0),key=S.m+':'+S.ev.id;
+  const O=outlook(),box=$('#event'),e=EVM[S.ev.id],d=S.ev.d,chs=choicesFor(e,d),costly=chs.some(c=>val(c.c,d)>0),key=S.m+':'+S.ev.id;
   const methods=[{id:'cash',l:'Cash',a:S.cash},...S.cards.map(c=>({id:c.id,l:c.name,a:avail(c)}))];
   if(!methods.some(x=>x.id===S.pay))S.pay='cash';
   box.style.setProperty('--t',TC[e.tag]||'#2f5fe0');
@@ -735,10 +786,11 @@ function renderEvent(){
    <h2>${esc(e.title)}</h2><p class="lede">${val(e.text,d)}</p>`+
    (costly&&!S.ev.done?`<div class="paywith"><span>Pay with</span>${methods.map(x=>`<button class="s ${S.pay===x.id?'on':''}" data-pay="${x.id}">${esc(x.l)}<small>${money(x.a)} ${x.id==='cash'?'on hand':'available'}</small></button>`).join('')}</div>`:'')+
    `<div class="choices">${chs.map((c,i)=>{const cost=val(c.c,d)||0,dis=S.ev.done||(c.dis&&c.dis(S,d))||(cost>0&&!canPay(S.pay,cost));
-     const h=val(c.h,d)||'';
-     return `<button class="choice ${S.ev.pick===i?'picked':''}" data-ch="${i}" ${dis?'disabled':''}><span class="cl"><span class="k">${i+1}</span><span>${esc(c.t)}${h?`<small>${esc(h)}</small>`:''}${cost&&!S.ev.done?`<small class="cn">${esc(costNote(cost))}</small>`:''}</span></span>${cost?`<span class="cost">${money(cost)}</span>`:''}</button>`}).join('')}</div>`+
+     const h=val(c.h,d)||'',ol=O?outlookHtml(O[i],O):'';
+     return `<button class="choice ${S.ev.pick===i?'picked':''}" data-ch="${i}" ${dis?'disabled':''}><span class="cl"><span class="k">${i+1}</span><span>${esc(c.t)}${h?`<small>${esc(h)}</small>`:''}${cost&&!S.ev.done?`<small class="cn">${esc(costNote(cost))}</small>`:''}${ol}</span></span>${cost?`<span class="cost">${money(cost)}</span>`:''}</button>`}).join('')}</div>`+
    (greyed?`<p class="hint">Greyed-out choices cost more than the selected method can cover. Switch methods, or borrow below.</p>`:'')+
-   `<p class="hint"><b>Coach:</b> ${esc(coachLine())}</p></div>`;
+   `<p class="hint"><b>Coach:</b> ${esc(coachLine())}</p>`+
+   `<p class="hint">${showProj?'Outlooks run each choice to month 36 with your current autopay and bill settings, across 20 simulated markets, assuming no other surprises.':'Outlooks are hidden.'} <button class="s" id="projT" style="min-height:36px;padding:2px 10px;font-size:14px">${showProj?'Hide outlooks':'Show outlooks'}</button></p></div>`;
   if(key!==evKey){if(evKey)SFX.deal();evKey=key;box.classList.remove('out','deal');if(!reduce){void box.offsetWidth;box.classList.add('deal')}}
 }
 function renderWallet(){
@@ -839,7 +891,7 @@ function renderInfo(){
   $('#info').innerHTML=cf+up+cs+nwS;
 }
 function render(){
-  if(!S)return;
+  if(!S||SIM)return;
   $('#when').textContent=`${MN[(S.m-1)%12]} · Year ${Math.ceil(S.m/12)} · Month ${S.m} of ${END}`;
   $('#prog').style.width=((S.m-1)/END*100)+'%';
   renderHud();renderEvent();renderInfo();renderWallet();renderBubble();sceneState();save();
@@ -910,7 +962,7 @@ function nextBanner(){const x=bq.shift();if(!x){bOn=false;return}bOn=true;
   const el=document.createElement('div');el.className='banner '+(x[2]||'');el.innerHTML=`<b>${esc(x[0])}</b>${x[1]?`<span>${esc(x[1])}</span>`:''}`;
   $('#stage').appendChild(el);x[2]==='bad'?SFX.bad():SFX.fanfare();setTimeout(()=>{el.remove();nextBanner()},1900)}
 function confetti(n=60){
-  if(reduce)return;const c=$('#conf'),cols=['#e0115f','#38d8ab','#ffd36e','#6fa0ff','#ffffff'];
+  if(reduce||SIM)return;const c=$('#conf'),cols=['#e0115f','#38d8ab','#ffd36e','#6fa0ff','#ffffff'];
   for(let i=0;i<n;i++){const s=document.createElement('i');s.className='cf';s.style.left=rnd()*100+'%';s.style.background=cols[i%5];
     s.style.setProperty('--dx',(rnd()*240-120)+'px');s.style.setProperty('--r',(rnd()*900-450)+'deg');s.style.animationDelay=rnd()*.35+'s';s.style.animationDuration=(1.3+rnd()*.9)+'s';
     c.appendChild(s);setTimeout(()=>s.remove(),2800)}
@@ -933,6 +985,7 @@ function checkLive(){
   [10000,25000,50000,100000].forEach(v=>{if(nw()>=v&&!S.ms.includes(v)){S.ms.push(v);banner('Net worth passed '+short(v),'Keep climbing','good');confetti(40)}});
 }
 function afterMonth(R){
+  if(SIM)return;
   floaters(R.map(r=>[r[0].split(' · ')[0].split(' (')[0].split(':')[0],r[1]||-(r[2]||0)]).filter(x=>Math.abs(x[1])>=5).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,4));
   if(S.m===13||S.m===25)banner(`Year ${(S.m-1)/12} complete`,`Net worth ${money(nw())} · credit score ${S.score}`,'good');
   checkLive();
@@ -1036,7 +1089,7 @@ const ro=new ResizeObserver(()=>buildScene());ro.observe(svg);
 if(!reduce)requestAnimationFrame(loop);
 
 /* ---------- toasts, persistence ---------- */
-function toast(t,kind){const el=document.createElement('div');el.className='toast '+(kind||'');el.textContent=t;$('#toasts').appendChild(el);
+function toast(t,kind){if(SIM)return;const el=document.createElement('div');el.className='toast '+(kind||'');el.textContent=t;$('#toasts').appendChild(el);
   setTimeout(()=>el.remove(),3800);while($('#toasts').children.length>3)$('#toasts').firstChild.remove()}
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 function save(){if(S&&!S.over)ls.set('tightrope-save',S)}
@@ -1065,7 +1118,7 @@ function showStart(){
 }
 const RANKS=[[-1e9,'Rope burn'],[10000,'Wobbly walker'],[30000,'Steady stepper'],[55000,'Balancing act'],[85000,'High-wire pro'],[120000,'Leverage legend']];
 function finish(reason){
-  S.over={reason};
+  S.over={reason};if(SIM)return;
   const n=nw(),gain=n-S.nw0,pts=Math.round(gain+(S.score-600)*40),done=reason==='done';
   const rank=done?RANKS.filter(r=>pts>=r[0]).pop()[1]:reason==='spiral'?'The rope snapped':'Sent to collections';
   const got=done?ACH.filter(a=>a[2](S)).map(a=>a[0]):[];
@@ -1120,6 +1173,7 @@ document.addEventListener('click',ev=>{
   if(b.id==='takeLoan')return takeLoan();
   if(b.id==='applyCard')return applyCard();
   if(b.id==='night')return nightOut();
+  if(b.id==='projT'){showProj=!showProj;try{localStorage.setItem('tightrope-proj',showProj?'on':'off')}catch(e){}return render()}
 });
 document.addEventListener('keydown',ev=>{
   if(!S||S.over||!$('#ovStart').hidden||ev.ctrlKey||ev.metaKey||ev.altKey)return;
