@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tightrope debt game</title>
-<meta name="claude:search" content="A fast month-by-month money game where you walk a tightrope across a night city for three years, using credit cards, loans and investments to grow net worth without falling into a debt spiral. Each month you pick one choice on a dealt event card; the weather turns stormy as debt strain rises, confetti marks milestones, and synthesized sound effects play along, with a mute button. A side panel shows monthly cash flow, upcoming changes, credit score factors and a net worth breakdown, and every choice previews its effects and a simulated 36-month net worth outlook. A personal-finance simulator in the spirit of a budgeting board game.">
+<meta name="claude:search" content="A fast month-by-month money game where you walk a tightrope across a night city for one to four years (you pick the length), using credit cards, loans and investments to grow net worth without falling into a debt spiral. Each month you pick one choice on a dealt event card; the weather turns stormy as debt strain rises, confetti marks milestones, and synthesized sound effects play along, with a mute button. Seven starting lives range from easy to expert. Everything fits on one screen: a tabbed side panel shows monthly cash flow, upcoming changes, credit score factors and a net worth breakdown, and every choice previews its effects and a simulated end-of-game net worth outlook. A personal-finance simulator in the spirit of a budgeting board game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700;900&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
@@ -13,230 +13,284 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:#fff;font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip;padding-bottom:40px}
+body{background:var(--bg);color:#fff;font:15px/1.45 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,.num{font-family:"Red Hat Display",system-ui,sans-serif}
-h2{font-size:clamp(26px,3.2vw,34px);line-height:1.05;margin:0 0 8px}
-h3{font-size:18px;margin:0 0 10px}
-p{margin:0 0 12px}
-button{font:inherit;cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 14px;font-weight:700;color:inherit;background:none}
+h2{font-size:clamp(20px,2vw,25px);line-height:1.1;margin:0 0 4px}
+h3{font-size:15px;margin:0 0 6px}
+p{margin:0 0 8px}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;min-height:40px;padding:0 12px;font-weight:700;color:inherit;background:none}
 button:focus-visible{outline:3px solid #6fa0ff;outline-offset:2px}
 button:disabled{opacity:.42;cursor:not-allowed}
-.wrap{max-width:1240px;margin:0 auto;padding-left:max(16px,4vw);padding-right:max(16px,4vw)}
-.top{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding-top:12px;padding-bottom:10px}
-.top h1{font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0;font-weight:900}
-.when{color:#c9d3f0;font-weight:500;font-size:16px}
-.sp{flex:1}
-.ghost{color:#fff;border:1.5px solid #ffffff55}
-.ghost:hover{background:#ffffff14}
-.prog{height:6px;background:#ffffff1c}
+/* ---------- one-screen shell ---------- */
+.app{height:100vh;height:100dvh;display:flex;flex-direction:column;gap:8px;padding:8px max(10px,1.4vw) 10px;max-width:1560px;margin:0 auto}
+.top{display:flex;align-items:center;gap:6px 12px;flex:none}
+.top h1{font-size:clamp(22px,2.2vw,28px);line-height:1;margin:0;font-weight:900}
+.when{color:#c9d3f0;font-weight:500;font-size:14px;white-space:nowrap}
+.prog{flex:1;height:6px;background:#ffffff1c;border-radius:4px;overflow:hidden;min-width:30px}
 .prog i{display:block;height:100%;background:linear-gradient(90deg,#38d8ab,#9fd8ff);transition:width .5s}
-.stage{position:relative;overflow:hidden}
-#scene{width:100%;height:clamp(240px,38vh,320px);display:block}
-.hud{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding-top:10px;padding-bottom:10px}
-.stat{background:#ffffff14;border-radius:14px;padding:8px 12px;position:relative}
-.stat small{display:block;color:#c3cdee;font-size:13px}
-.stat .num{font-size:clamp(19px,2.2vw,26px);font-weight:700;line-height:1.15;display:block;white-space:nowrap}
+.ghost{color:#fff;border:1.5px solid #ffffff55;min-height:36px;padding:0 10px;font-size:14px;white-space:nowrap}
+.ghost:hover{background:#ffffff14}
+.ghost .sm{display:none}
+.hud{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;flex:none}
+.stat{background:#ffffff12;border:1px solid #ffffff1a;border-radius:12px;padding:5px 10px;position:relative}
+.stat small{display:block;color:#c3cdee;font-size:12px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat .num{font-size:clamp(16px,1.55vw,22px);font-weight:700;line-height:1.15;display:block;white-space:nowrap}
 .stat .num.bad{color:#ff6b9f}.stat .num.good{color:#5ee6bd}
-.stat .meta{font-size:13px;color:#c3cdee;display:block;line-height:1.3}
-.meter{height:8px;border-radius:9px;background:#ffffff22;margin-top:6px;position:relative;overflow:hidden}
+.stat .meta{font-size:12px;color:#c3cdee;display:block;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meter{height:7px;border-radius:9px;background:#ffffff22;margin-top:5px;position:relative;overflow:hidden}
 .meter i{position:absolute;left:0;top:0;bottom:0;border-radius:9px;background:#5ee6bd;transition:width .5s}
 .meter.strain{background:linear-gradient(90deg,#2fbf93 0 33%,#e7c14a 33% 66%,#ff5b8f 66% 100%)}
 .meter.strain i{background:none;border-right:3px solid #fff;box-shadow:2px 0 0 #0b1f4b;border-radius:0}
-.pop{position:absolute;right:10px;top:4px;font-weight:700;font-size:14px;pointer-events:none;animation:pop 1.4s ease-out forwards}
+.pop{position:absolute;right:8px;top:2px;font-weight:700;font-size:13px;pointer-events:none;animation:pop 1.4s ease-out forwards}
 .pop.up{color:#5ee6bd}.pop.dn{color:#ff6b9f}
-@keyframes pop{from{opacity:1;transform:translateY(4px)}to{opacity:0;transform:translateY(-18px)}}
-@media(min-width:900px){
-  #scene{height:clamp(380px,58vh,560px)}
-  .stage .hud{position:absolute;top:12px;left:0;right:0;grid-template-columns:repeat(8,minmax(0,1fr));z-index:2}
-  .stage .stat{background:#081536d9;border:1px solid #ffffff1f}
-  .stat .meta{display:block}
-  .play{margin-top:-64px}
-}
-.bubble{position:absolute;left:var(--bx,16px);top:var(--by,60%);max-width:min(340px,62%);background:#fff;color:#0b1630;border-radius:14px;padding:8px 12px;font-size:15px;line-height:1.35;box-shadow:0 8px 22px #0007;z-index:1;pointer-events:none}
-.bubble::before{content:"";position:absolute;top:-8px;left:var(--tail,24px);border:8px solid transparent;border-top:0;border-bottom-color:#fff}
+@keyframes pop{from{opacity:1;transform:translateY(4px)}to{opacity:0;transform:translateY(-14px)}}
+.main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:10px;overflow:clip;overflow-clip-margin:8px}
+.left{display:flex;flex-direction:column;gap:10px;min-height:0}
+.stage{position:relative;overflow:hidden;border-radius:16px;flex:1 0 110px;min-height:110px}
+#scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+/* ---------- scene overlays ---------- */
+.bubble{position:absolute;left:var(--bx,12px);bottom:10px;max-width:min(360px,46%);background:#fff;color:#0b1630;border-radius:12px;padding:7px 11px;font-size:13.5px;line-height:1.35;box-shadow:0 8px 22px #0007;z-index:1;pointer-events:none}
 .bubble b{color:var(--mag)}
 .bubble.say{animation:say .35s ease-out}
 @keyframes say{from{transform:scale(.85);opacity:0}}
-@media(max-width:599px){.bubble{position:static;max-width:none;margin:0 max(16px,4vw);border-radius:0 0 14px 14px;box-shadow:none}.bubble::before{display:none}}
 .floats{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
-.flt{position:absolute;transform:translateX(-50%);font:700 17px/1 "Red Hat Display",sans-serif;white-space:nowrap;text-shadow:0 2px 6px #000a;animation:rise 1.8s ease-out both}
-.flt small{font:500 13px "Red Hat Text",sans-serif;opacity:.85;margin-left:4px}
+.flt{position:absolute;transform:translateX(-50%);font:700 16px/1 "Red Hat Display",sans-serif;white-space:nowrap;text-shadow:0 2px 6px #000a;animation:rise 1.8s ease-out both}
+.flt small{font:500 12px "Red Hat Text",sans-serif;opacity:.85;margin-left:4px}
 .flt.up{color:#6ff0c6}.flt.dn{color:#ff8db4}
-@keyframes rise{0%{opacity:0;transform:translate(-50%,10px)}15%{opacity:1}100%{opacity:0;transform:translate(-50%,-70px)}}
+@keyframes rise{0%{opacity:0;transform:translate(-50%,10px)}15%{opacity:1}100%{opacity:0;transform:translate(-50%,-60px)}}
 .flash{position:absolute;inset:0;background:radial-gradient(circle,#e0115f00 40%,#e0115f88);opacity:0;pointer-events:none;z-index:1}
 .flash.go{animation:fl .7s ease-out}
 @keyframes fl{20%{opacity:1}100%{opacity:0}}
 .shake{animation:shk .45s}
 @keyframes shk{20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
-.banner{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);background:#fff;color:#0b1630;border-radius:18px;padding:14px 26px;text-align:center;box-shadow:0 14px 40px #000a;z-index:3;pointer-events:none;animation:ban 1.9s ease-in-out both;max-width:calc(100% - 32px)}
-.banner b{display:block;font:900 clamp(22px,3vw,32px)/1.05 "Red Hat Display",sans-serif}
-.banner span{font-size:15px;color:#525d7c}
+.banner{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);background:#fff;color:#0b1630;border-radius:16px;padding:10px 22px;text-align:center;box-shadow:0 14px 40px #000a;z-index:3;pointer-events:none;animation:ban 1.9s ease-in-out both;max-width:calc(100% - 24px)}
+.banner b{display:block;font:900 clamp(19px,2.4vw,28px)/1.05 "Red Hat Display",sans-serif}
+.banner span{font-size:14px;color:#525d7c}
 .banner.good b{color:#087f66}.banner.bad b{color:#cc0f56}
 @keyframes ban{0%{opacity:0;transform:translate(-50%,-50%) scale(.7)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.05)}20%{transform:translate(-50%,-50%) scale(1)}85%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%)}}
 .conf{position:fixed;inset:0;pointer-events:none;z-index:20;overflow:hidden}
 .cf{position:absolute;top:-14px;width:9px;height:14px;border-radius:2px;animation:fall 1.6s cubic-bezier(.3,.6,.6,1) forwards}
 @keyframes fall{to{transform:translate(var(--dx),105vh) rotate(var(--r))}}
-.play{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);position:relative;z-index:2;align-items:start}
-@media(min-width:1100px){.play{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}}
-.ev{position:relative;z-index:2;background:var(--panel);color:var(--ink);border-radius:20px;overflow:hidden;box-shadow:0 18px 48px #0009}
+/* ---------- event card ---------- */
+.ev{position:relative;z-index:2;background:var(--panel);color:var(--ink);border-radius:16px;overflow:auto;box-shadow:0 14px 40px #0008;flex:0 0 auto;max-height:calc(100% - 130px)}
 .ev.deal{animation:deal .5s cubic-bezier(.2,.9,.3,1.15)}
 .ev.out{transition:transform .28s ease-in,opacity .28s;transform:translateX(90px) rotate(5deg);opacity:0}
 @keyframes deal{from{opacity:0;transform:translateY(60px) rotate(-3deg) scale(.95)}}
-.evh{background:var(--t);color:#fff;display:flex;align-items:center;gap:14px;padding:12px clamp(16px,2.4vw,26px)}
-.evh svg{width:44px;height:44px;flex:none;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;background:#ffffff26;border-radius:12px;padding:6px}
-.evh b{font:700 17px "Red Hat Display",sans-serif;display:block}
-.evh span{font-size:14px;opacity:.9}
-.evb{padding:16px clamp(16px,2.4vw,26px) 20px}
-.lede{font-size:17px}
-.paywith{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 12px}
-.paywith>span{font-size:14px;color:var(--sub);margin-right:4px}
-.s{background:var(--soft);color:var(--ink);border:1.5px solid var(--line);font-weight:600;text-align:left;line-height:1.15;padding:6px 12px}
-.s small{display:block;font-weight:500;font-size:13px;color:var(--sub)}
+.evh{background:var(--t);color:#fff;display:flex;align-items:center;gap:10px;padding:7px 16px;position:sticky;top:0;z-index:1}
+.evh svg{width:32px;height:32px;flex:none;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;background:#ffffff26;border-radius:9px;padding:4px}
+.evh b{font:700 15px "Red Hat Display",sans-serif;margin-right:8px}
+.evh span{font-size:13px;opacity:.9}
+.evb{padding:10px 16px 12px}
+.lede{font-size:15px;margin-bottom:8px}
+.paywith{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:0 0 8px}
+.paywith>span{font-size:13px;color:var(--sub);margin-right:2px}
+.s{background:var(--soft);color:var(--ink);border:1.5px solid var(--line);font-weight:600;text-align:left;line-height:1.15;padding:4px 10px;min-height:38px;font-size:14px}
+.s small{display:block;font-weight:500;font-size:12px;color:var(--sub)}
 .s.on{background:var(--btn);color:var(--btnink);border-color:var(--btn)}
 .s.on small{color:inherit;opacity:.8}
-.choices{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
-.choice{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;background:var(--soft);color:var(--ink);border:2px solid var(--line);padding:10px 14px;min-height:58px;font-size:17px;transition:transform .12s,border-color .12s}
+.choices{display:grid;gap:7px;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr))}
+.choice{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;background:var(--soft);color:var(--ink);border:2px solid var(--line);padding:7px 11px;min-height:50px;font-size:15px;line-height:1.25;transition:transform .12s,border-color .12s}
 .choice:not(:disabled):hover{border-color:var(--t);transform:translateY(-2px)}
-.choice .k{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:7px;background:var(--line);color:var(--sub);font-size:13px;margin-right:8px}
+.choice .k{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;background:var(--line);color:var(--sub);font-size:12px;margin-right:7px;flex:none}
 .choice .cost{font-family:"Red Hat Display",sans-serif;color:var(--debt);flex:none}
 .choice .cl{display:flex;align-items:flex-start}
-.choice small{display:block;font-size:13px;font-weight:500;color:var(--sub);margin-top:3px;line-height:1.3}
+.choice small{display:block;font-size:12.5px;font-weight:500;color:var(--sub);margin-top:2px;line-height:1.28}
 .choice small.cn{color:var(--debt)}
 .choice.picked small{color:#fff;opacity:.9}
 .choice small.ol{color:var(--ink);font-weight:700}
 .choice small.ol.best{color:var(--gain)}
 .choice small.ol.bad{color:var(--debt)}
-.ob{display:block;height:5px;border-radius:3px;background:var(--line);margin-top:5px;overflow:hidden;width:100%;min-width:120px}
+.ob{display:block;height:4px;border-radius:3px;background:var(--line);margin-top:4px;overflow:hidden;width:100%;min-width:110px}
 .ob i{display:block;height:100%;background:var(--gain);border-radius:3px}
 .ob.bad i{background:var(--debt)}
 .choice.picked .ob{background:#ffffff44}.choice.picked .ob i{background:#fff}
-.info{background:var(--panel);color:var(--ink);border-radius:20px;padding:18px clamp(16px,2vw,22px);box-shadow:0 18px 48px #0009;display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}
-.info h3{font-size:16px;margin:0 0 6px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
-.info h3 span{font:500 13px "Red Hat Text",sans-serif;color:var(--sub)}
-.fl{display:flex;justify-content:space-between;gap:10px;font-size:15px;padding:2px 0}
-.fl span:last-child{font-family:"Red Hat Display",sans-serif;font-weight:700;white-space:nowrap}
-.fl.tot{border-top:1px solid var(--line);margin-top:4px;padding-top:6px;font-size:16px}
-.fl.sub{color:var(--sub);font-size:14px}
-.flbar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--soft);margin:6px 0 8px}
-.flbar i{display:block;height:100%;min-width:0}
-.keys{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--sub);margin-bottom:6px}
-.keys b{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
-.upc{list-style:none;margin:0;padding:0}
-.upc li{font-size:15px;padding:5px 0;border-top:1px solid var(--line)}
-.upc li:first-child{border-top:0}
-.upc em{font-style:normal;font-weight:700;color:var(--sub);font-size:13px;margin-right:6px}
 .choice.picked{background:var(--t);color:#fff;border-color:var(--t);opacity:1;transform:scale(1.03)}
 .choice.picked .cost,.choice.picked .k{color:#fff;background:none}
-.hint{margin:12px 0 0;font-size:15px;color:var(--sub)}
+.hint{margin:8px 0 0;font-size:13.5px;color:var(--sub);line-height:1.4}
 .hint b{color:var(--ink)}
+.hint .s{min-height:30px;padding:2px 9px;font-size:13px;vertical-align:middle;margin-left:4px}
+/* ---------- side panel ---------- */
+.side{display:flex;flex-direction:column;min-height:0;background:var(--panel);color:var(--ink);border-radius:16px;overflow:hidden;box-shadow:0 14px 40px #0008}
+.tabs{display:flex;gap:4px;padding:6px;border-bottom:1px solid var(--line);flex:none;order:-1}
+.tabs button{flex:1;min-height:36px;font-size:14px;color:var(--sub);padding:0 6px;white-space:nowrap}
+.tabs button:hover{background:var(--soft)}
+.tabs button[aria-selected=true]{background:var(--btn);color:var(--btnink)}
+.tabs .tplay{display:none}
+.panes{flex:1;min-height:0;overflow:auto;padding:12px 14px}
+.pane{display:none;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:14px 20px;align-content:start}
+.app[data-tab=money] [data-pane=money],.app[data-tab=play] [data-pane=money],.app[data-tab=cards] [data-pane=cards],.app[data-tab=moves] [data-pane=moves],.app[data-tab=score] [data-pane=score]{display:grid}
+.pane .wide{grid-column:1/-1}
+.pane h3{font-size:15px;margin:0 0 5px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.pane h3 span{font:500 12px "Red Hat Text",sans-serif;color:var(--sub)}
+.fl{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:1px 0}
+.fl span:last-child{font-family:"Red Hat Display",sans-serif;font-weight:700;white-space:nowrap}
+.fl.tot{border-top:1px solid var(--line);margin-top:4px;padding-top:5px;font-size:15px}
+.fl.sub{color:var(--sub);font-size:13px}
+.flbar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--soft);margin:4px 0 6px}
+.flbar i{display:block;height:100%;min-width:0}
+.keys{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:12px;color:var(--sub);margin-bottom:4px}
+.keys b{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.upc{list-style:none;margin:0;padding:0}
+.upc li{font-size:14px;padding:4px 0;border-top:1px solid var(--line);line-height:1.35}
+.upc li:first-child{border-top:0}
+.upc em{font-style:normal;font-weight:700;color:var(--sub);font-size:12px;margin-right:6px}
 .b{background:var(--btn);color:var(--btnink)}
 .b2{background:var(--soft);color:var(--ink);border:1.5px solid var(--line)}
-.btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.grid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);margin-top:18px}
-@media(min-width:880px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
-.col{display:grid;gap:16px;align-content:start}
-.card{background:var(--panel);color:var(--ink);border-radius:18px;padding:clamp(16px,2.2vw,24px)}
-.mv{border-top:1px solid var(--line);padding:12px 0}
-.mv:first-of-type{border-top:0;padding-top:0}
-.mv p{font-size:15px;color:var(--sub);margin:0}
-.mv h4{margin:0 0 2px;font-size:16px;font-family:"Red Hat Display",sans-serif}
-.cc{display:grid;grid-template-columns:118px minmax(0,1fr);gap:14px;padding:12px 0;border-top:1px solid var(--line)}
-.cc:first-child{border-top:0;padding-top:0}
-.face{aspect-ratio:85.6/54;border-radius:9px;background:linear-gradient(140deg,var(--c),color-mix(in srgb,var(--c) 55%,#000));color:#fff;padding:7px 9px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:inset 0 1px 0 #ffffff40,0 3px 8px #0003;font-size:13px;line-height:1.1}
-.face .chip{width:20px;height:15px;border-radius:3px;background:linear-gradient(135deg,#f3dc9a,#b99446)}
-.face b{font-family:"Red Hat Display",sans-serif;font-weight:700}
-.row{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
-.row .num{font-size:22px;font-weight:700}
+.btns{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.side .b,.side .b2{min-height:34px;font-size:13.5px;padding:0 10px}
+.side .s{min-height:32px;font-size:13px;padding:2px 9px}
+.mv{background:var(--soft);border-radius:12px;padding:10px 12px}
+.mv p{font-size:13.5px;color:var(--sub);margin:0;line-height:1.35}
+.mv h4{margin:0 0 2px;font-size:15px;font-family:"Red Hat Display",sans-serif}
+.cc{border:1.5px solid var(--line);border-radius:12px;padding:9px 11px}
+.cch{display:flex;align-items:center;gap:9px}
+.cch b{font-family:"Red Hat Display",sans-serif;flex:1;line-height:1.15}
+.cch .num{font-size:19px;font-weight:700}
+.face{width:46px;aspect-ratio:85.6/54;border-radius:5px;background:linear-gradient(140deg,var(--c),color-mix(in srgb,var(--c) 55%,#000));color:#fff;display:flex;align-items:flex-end;justify-content:flex-end;padding:2px 4px;box-shadow:inset 0 1px 0 #ffffff40,0 2px 5px #0003;font-size:9px;line-height:1;flex:none;position:relative}
+.face::before{content:"";position:absolute;left:5px;top:6px;width:9px;height:7px;border-radius:2px;background:linear-gradient(135deg,#f3dc9a,#b99446)}
+.row{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline}
+.row .num{font-size:18px;font-weight:700}
 .debt{color:var(--debt)}.gain{color:var(--gain)}
-.muted{color:var(--sub);font-size:14px}
-.bar{height:8px;border-radius:9px;background:var(--soft);border:1px solid var(--line);margin:6px 0;overflow:hidden}
+.muted{color:var(--sub);font-size:13px;line-height:1.35}
+.bar{height:7px;border-radius:9px;background:var(--soft);border:1px solid var(--line);margin:5px 0;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--gain);transition:width .5s}
 .bar i.hi{background:var(--debt)}
-.auto{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;font-size:14px;color:var(--sub)}
-.auto .s{min-height:40px;padding:4px 10px;font-size:14px}
-.ln{padding:10px 0;border-top:1px solid var(--line)}
-.ln:first-child{border-top:0;padding-top:0}
-.rc{display:flex;justify-content:space-between;gap:10px;padding:3px 0;font-size:15px}
+.auto{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:6px;font-size:13px;color:var(--sub)}
+.ln{border:1.5px solid var(--line);border-radius:12px;padding:9px 11px}
+.rc{display:flex;justify-content:space-between;gap:10px;padding:1px 0;font-size:13.5px}
 .rc span:last-child{font-family:"Red Hat Display",sans-serif;font-weight:700;white-space:nowrap}
-.rc.tot{border-top:1px solid var(--line);margin-top:6px;padding-top:8px}
-.hist{display:flex;align-items:flex-end;gap:2px;height:90px;border-bottom:1px solid var(--line);margin-top:6px}
+.rc.tot{border-top:1px solid var(--line);margin-top:4px;padding-top:5px}
+.hist{display:flex;align-items:flex-end;gap:2px;height:84px;border-bottom:1px solid var(--line);margin-top:4px}
 .hist i{flex:1;background:var(--gain);border-radius:3px 3px 0 0;min-height:2px}
 .hist i.neg{background:var(--debt);align-self:flex-start;border-radius:0 0 3px 3px}
-.toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:20px;display:grid;gap:8px;z-index:6;width:min(520px,calc(100% - 32px));pointer-events:none}
-.toast{background:#fff;color:#0b1630;border-radius:12px;padding:10px 14px;box-shadow:0 8px 24px #0006;font-size:15px;animation:tin .25s ease-out}
+.toasts{position:absolute;left:50%;transform:translateX(-50%);top:8px;display:grid;gap:5px;z-index:4;width:min(480px,calc(100% - 16px));pointer-events:none}
+.toast{background:#fff;color:#0b1630;border-radius:10px;padding:6px 11px;box-shadow:0 8px 24px #0006;font-size:13.5px;line-height:1.35;animation:tin .25s ease-out}
 .toast.good{border-left:6px solid #0a8f72}.toast.bad{border-left:6px solid #e0115f}
-@keyframes tin{from{opacity:0;transform:translateY(8px)}}
-.ov{position:fixed;inset:0;background:#040a1ed9;display:grid;place-items:center;padding:16px;z-index:10}
+@keyframes tin{from{opacity:0;transform:translateY(-8px)}}
+/* ---------- start and end sheets ---------- */
+.ov{position:fixed;inset:0;background:#040a1ed9;display:grid;place-items:center;padding:12px;z-index:10}
 .ov[hidden]{display:none}
-.sheet{background:var(--panel);color:var(--ink);border-radius:22px;padding:clamp(20px,4vw,36px);width:min(760px,100%);max-height:calc(100% - 8px);overflow:auto}
-.sheet h2{font-size:clamp(34px,5vw,50px);line-height:1.05;font-weight:900;margin:0 0 8px}
-.rules{padding-left:20px;margin:12px 0 18px}
-.rules li{margin-bottom:8px}
-.profiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
-.prof{background:var(--soft);border:1.5px solid var(--line);color:var(--ink);text-align:left;padding:14px;border-radius:14px;display:grid;gap:4px;transition:transform .12s}
+.sheet{background:var(--panel);color:var(--ink);border-radius:20px;padding:clamp(16px,2.6vw,28px);width:min(1000px,100%);max-height:calc(100dvh - 24px);overflow:auto}
+.sheet h2{font-size:clamp(28px,3.6vw,40px);line-height:1.05;font-weight:900;margin:0 0 4px}
+.sheet h3{margin:14px 0 6px}
+.rules{padding-left:18px;margin:6px 0 4px;columns:2 320px;column-gap:28px;font-size:14px}
+.rules li{margin-bottom:5px;break-inside:avoid}
+details.how summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--sub)}
+.lens{display:flex;flex-wrap:wrap;gap:6px}
+.lens .s{min-height:44px;padding:4px 14px}
+.profiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:8px}
+.prof{background:var(--soft);border:1.5px solid var(--line);color:var(--ink);text-align:left;padding:9px 12px;border-radius:12px;display:grid;gap:2px;align-content:start;transition:transform .12s}
 .prof:hover{border-color:var(--btn);transform:translateY(-2px)}
-.prof b{font-family:"Red Hat Display",sans-serif;font-size:19px}
-.prof span{font-weight:500;color:var(--sub);font-size:14px}
-.prof em{font-style:normal;font-size:13px;font-weight:700;color:var(--gain)}
-.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0}
-.big div{background:var(--soft);border-radius:14px;padding:12px 14px}
-.big small{display:block;color:var(--sub);font-size:13px}
-.big b{font-family:"Red Hat Display",sans-serif;font-size:26px}
-.ach{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:10px 0 18px}
-.ach div{border:1.5px dashed var(--line);border-radius:12px;padding:8px 12px;color:var(--sub);font-size:14px}
+.prof b{font-family:"Red Hat Display",sans-serif;font-size:17px;line-height:1.15}
+.prof span{font-weight:500;color:var(--sub);font-size:13px;line-height:1.3}
+.prof em{font-style:normal;font-size:12px;font-weight:700;color:var(--gain)}
+.prof em.hard{color:#e2502a}.prof em.exp{color:var(--debt)}
+.prof .bs{color:var(--ink);font-weight:700}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:10px 0}
+.big div{background:var(--soft);border-radius:12px;padding:8px 12px}
+.big small{display:block;color:var(--sub);font-size:12px}
+.big b{font-family:"Red Hat Display",sans-serif;font-size:23px}
+.ach{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:6px;margin:6px 0 14px}
+.ach div{border:1.5px dashed var(--line);border-radius:10px;padding:5px 10px;color:var(--sub);font-size:12.5px;line-height:1.3}
 .ach div.got{border:1.5px solid var(--gain);color:var(--ink)}
-.ach b{display:block;font-size:15px}
+.ach b{display:block;font-size:14px}
 .ach .got b{color:var(--gain)}
-.lessons{margin:0 0 16px;padding:0;list-style:none}
-.lessons li{padding:8px 0;border-top:1px solid var(--line)}
-@media(max-width:520px){.hud{grid-template-columns:repeat(2,minmax(0,1fr))}.cc{grid-template-columns:92px minmax(0,1fr);gap:10px}.face{padding:5px 7px}.ev{border-radius:0;margin-left:0;margin-right:0}}
+.lessons{margin:0 0 6px;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));column-gap:24px;font-size:14px}
+.lessons li{padding:5px 0;border-top:1px solid var(--line)}
+/* ---------- narrow screens: one panel at a time, tabs at the bottom ---------- */
+@media(max-width:899px){
+  .app{padding:6px 8px 0;gap:6px}
+  .top{gap:6px}
+  .top h1{font-size:20px}
+  .when{font-size:12.5px}
+  .ghost{min-height:34px;padding:0 9px}
+  .ghost .lg{display:none}.ghost .sm{display:inline}
+  .hud{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+  .stat{padding:3px 7px;border-radius:9px}
+  .stat small{font-size:11px}
+  .stat .num{font-size:15px}
+  .stat .meta{display:none}
+  .meter{height:5px;margin-top:3px}
+  .main{display:flex;flex-direction:column;gap:6px}
+  .left{flex:1 1 auto;gap:6px}
+  .stage{flex:0 0 clamp(100px,21dvh,210px);border-radius:12px}
+  .ev{height:auto;flex:1 1 auto;border-radius:12px}
+  .side{flex:0 0 auto;border-radius:12px 12px 0 0}
+  .tabs{order:1;border-bottom:0;border-top:1px solid var(--line);padding:5px 5px max(5px,env(safe-area-inset-bottom))}
+  .tabs .tplay{display:block}
+  .tabs button{font-size:13px;padding:0 4px;min-height:40px}
+  .panes{display:none}
+  .app:not([data-tab=play]) .ev{display:none}
+  .app:not([data-tab=play]) .left{flex:0 0 auto}
+  .app:not([data-tab=play]) .side{flex:1 1 auto}
+  .app:not([data-tab=play]) .panes{display:block}
+  .bubble{left:8px;right:8px;bottom:8px;max-width:none;font-size:12.5px;padding:6px 10px}
+  .toast{font-size:12.5px;padding:5px 9px}
+  .profiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .lens{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:599px){.sheet{padding:14px}.sheet h3{margin:10px 0 5px}.ach{grid-template-columns:repeat(2,minmax(0,1fr))}.ach div{font-size:11.5px;padding:4px 8px}.ach b{font-size:13px}.lessons{font-size:13px}.lessons li{padding:3px 0}.big b{font-size:20px}.prof .bl{display:none}.prof b{font-size:15px}.sheet h2{font-size:26px}}
+@media(max-width:420px){.top h1{display:none}}
+@media(max-height:620px) and (min-width:900px){.stat .meta{display:none}}
 @media(prefers-reduced-motion:reduce){.pop,.toast,.flt,.banner,.ev.deal,.bubble.say,.cf{animation:none}.cf,.flt{display:none}.ev.out{transition:none}}
 </style>
 </head>
 <body>
-<header class="wrap top">
+<div class="app" id="app" data-tab="play">
+<header class="top">
   <h1>Tightrope</h1>
-  <span class="when" id="when">Three years. One paycheck.</span>
-  <span class="sp"></span>
+  <span class="when" id="when">One paycheck. One rope.</span>
+  <div class="prog"><i id="prog" style="width:0"></i></div>
   <button class="ghost" id="mute" aria-pressed="true">Sound on</button>
-  <button class="ghost" id="help">How to play</button>
-  <button class="ghost" id="restart">New game</button>
+  <button class="ghost" id="help" aria-label="How to play"><span class="lg">How to play</span><span class="sm">?</span></button>
+  <button class="ghost" id="restart" aria-label="New game"><span class="lg">New game</span><span class="sm">New</span></button>
 </header>
-<div class="prog"><i id="prog" style="width:0"></i></div>
-<section class="stage" id="stage">
-  <svg id="scene" role="img" aria-label="A tightrope walker crossing between two towers above a night city, holding a pole weighted with debt on one end and savings on the other. The weather turns stormy as debt strain rises."></svg>
-  <div class="wrap hud" id="hud"></div>
-  <div class="floats" id="floats"></div>
-  <div class="flash" id="flash"></div>
-  <div class="bubble" id="bubble"></div>
-</section>
-<main class="wrap">
-  <div class="play"><article class="ev" id="event"></article><aside class="info" id="info" aria-label="Your money at a glance"></aside></div>
-  <div class="grid">
-    <div class="col">
-      <article class="card" id="moves"></article>
-      <article class="card" id="loanBox"><h3>Loans</h3><div id="loans"></div></article>
-    </div>
-    <div class="col">
-      <article class="card"><h3>Credit cards</h3><div id="cards"></div></article>
-      <article class="card"><h3 id="rcH">Last statement</h3><div id="rcpt"></div><h3 style="margin-top:16px">Net worth by month</h3><div class="hist" id="hist"></div></article>
-    </div>
+<div class="hud" id="hud"></div>
+<main class="main">
+  <div class="left">
+    <section class="stage" id="stage">
+      <svg id="scene" role="img" aria-label="A tightrope walker crossing between two towers above a night city, holding a pole weighted with debt on one end and savings on the other. The weather turns stormy as debt strain rises."></svg>
+      <div class="floats" id="floats"></div>
+      <div class="flash" id="flash"></div>
+      <div class="bubble" id="bubble"></div>
+      <div class="toasts" id="toasts" aria-live="polite"></div>
+    </section>
+    <article class="ev" id="event"></article>
   </div>
+  <aside class="side" aria-label="Your money">
+    <nav class="tabs" role="tablist" aria-label="Panels">
+      <button class="tplay" role="tab" data-tab="play">Play</button>
+      <button role="tab" data-tab="money">Money</button>
+      <button role="tab" data-tab="cards">Cards</button>
+      <button role="tab" data-tab="moves">Moves</button>
+      <button role="tab" data-tab="score">Score</button>
+    </nav>
+    <div class="panes">
+      <div class="pane" data-pane="money" id="info"></div>
+      <div class="pane" data-pane="cards"><p class="muted wide" style="margin:0">Pay cards, move balances and set autopay. Loan payments come out of cash each month.</p><div id="cards" style="display:contents"></div><div id="loans" style="display:contents"></div></div>
+      <div class="pane" data-pane="moves" id="moves"></div>
+      <div class="pane" data-pane="score"><div id="stats" style="display:contents"></div><section><h3 id="rcH">Last statement</h3><div id="rcpt"></div></section><section><h3>Net worth by month</h3><div class="hist" id="hist"></div></section></div>
+    </div>
+  </aside>
 </main>
-<div class="toasts" id="toasts" aria-live="polite"></div>
+</div>
 <div class="conf" id="conf"></div>
 
 <div class="ov" id="ovStart" hidden><div class="sheet">
   <h2>Tightrope</h2>
-  <p class="lede">Thirty-six months on the high wire. Use credit to climb faster, but carry too much and you fall.</p>
+  <p class="lede">Walk the high wire one month at a time. Use credit to climb faster, but carry too much and you fall.</p>
+  <details class="how" id="how"><summary>How it works</summary>
   <ul class="rules">
-    <li>Each month a paycheck lands, bills get paid, and an event card is dealt. Pick one choice and the month ends. Manage cards, loans and investments any time before you pick.</li>
+    <li>Each month a paycheck lands, bills get paid, and an event card is dealt. Pick one choice and the month ends. Manage cards, loans and investments in the side tabs before you pick.</li>
     <li>Cards paid in full cost nothing and pay you cash back. Carry a balance and it grows at 20–30% a year. Miss a minimum and you get a late fee, a penalty rate and a credit score hit.</li>
     <li>Borrowing that raises your income is leverage. Borrowing for stuff is drag.</li>
     <li>The sky follows your strain meter. Three months of lightning and the rope snaps. Overdraw two months running and it goes to collections.</li>
+    <li>Each choice shows an outlook: its average final net worth across 20 simulated runs with your current settings.</li>
     <li>Score: net worth gained plus a credit score bonus. Keys 1–4 pick a choice.</li>
-  </ul>
+  </ul></details>
   <div id="cont"></div>
+  <h3>How long?</h3>
+  <div class="lens" id="lens"></div>
   <h3>Choose your starting life</h3>
   <div class="profiles" id="profiles"></div>
 </div></div>
@@ -256,7 +310,7 @@ const gauss=()=>{let u=0,v=0;while(!u)u=rnd();while(!v)v=rnd();return Math.sqrt(
 const pmt=(P,r,n)=>r?P*r/(1-Math.pow(1+r,-n)):P/n;
 const val=(x,d)=>typeof x==='function'?x(S,d):x;
 const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const END=36;
+let END=36,selLen=36;try{const v=+localStorage.getItem('tightrope-len');if([12,24,36,48].includes(v))selLen=v}catch(e){}
 const COLS=['#1f4fbf','#b3124f','#0f7b6c','#5a3fc0','#3a4358'];
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let S=null,busy=false,fxBad=false,SIM=false,showProj=true;
@@ -267,8 +321,16 @@ const PROFILES=[
   cards:[{name:'Everyday card',limit:5000,apr:.2199,bal:0,cb:.015}],loans:[]},
  {id:'grad',name:'Fresh grad',lvl:'Normal',blurb:'Student loans, thin savings, lots of upside.',income:3600,living:2400,cash:1200,base:25,age:8,
   cards:[{name:'Starter card',limit:3000,apr:.2499,bal:600,cb:.01}],loans:[{name:'Student loan',bal:22000,apr:.055,n:120}]},
+ {id:'gig',name:'Gig hustler',lvl:'Normal',blurb:'Delivery and rideshare apps. Good side cash, no cushion, and a gas card you lean on.',income:2700,side:900,living:2650,cash:700,base:15,age:5,
+  cards:[{name:'Gas card',limit:2500,apr:.2699,bal:1400,cb:.02}],loans:[],assets:[{name:'Car',val:6000,dep:.015}]},
+ {id:'family',name:'Young family',lvl:'Normal',blurb:'Two kids, one paycheck and a minivan note. Every dollar already has a job.',income:5600,living:4500,cash:2000,base:35,age:18,
+  cards:[{name:'Family card',limit:8000,apr:.2299,bal:3200,cb:.015}],loans:[{name:'Minivan loan',bal:16000,apr:.069,n:48}],assets:[{name:'Minivan',val:19000,dep:.012}]},
  {id:'climb',name:'Climbing out',lvl:'Hard',blurb:'Two loaded cards and a car note. Dig out, then climb.',income:3900,living:2650,cash:400,base:35,age:15,
-  cards:[{name:'Old card',limit:6000,apr:.2799,bal:5200,cb:.01},{name:'Store card',limit:1500,apr:.2999,bal:1300,cb:0}],loans:[{name:'Car loan',bal:9000,apr:.089,n:36}]}
+  cards:[{name:'Old card',limit:6000,apr:.2799,bal:5200,cb:.01},{name:'Store card',limit:1500,apr:.2999,bal:1300,cb:0}],loans:[{name:'Car loan',bal:9000,apr:.089,n:36}],assets:[{name:'Car',val:11000,dep:.012}]},
+ {id:'spender',name:'Big earner, big habits',lvl:'Hard',blurb:'Great salary, bigger lifestyle. Two rewards cards near the limit and a luxury car note.',income:7400,living:5300,cash:900,base:45,age:22,
+  cards:[{name:'Rewards card',limit:15000,apr:.2199,bal:9200,cb:.02},{name:'Travel card',limit:8000,apr:.2499,bal:4300,cb:.015}],loans:[{name:'Luxury car loan',bal:38000,apr:.079,n:60}],assets:[{name:'Luxury car',val:42000,dep:.015}]},
+ {id:'rebuild',name:'Second chance',lvl:'Expert',blurb:'Two late payments last year sank your score. Only a secured card will take you, and a collections plan is due.',income:3300,living:2500,cash:300,base:10,age:12,lates:[-5,-11],
+  cards:[{name:'Secured card',limit:500,apr:.2499,bal:0,cb:0}],loans:[{name:'Collections plan',bal:2400,apr:0,n:12}]}
 ];
 
 /* ---------- model helpers ---------- */
@@ -341,7 +403,7 @@ const EV=[
  text:'A $1,200 industry certification. Your manager says it comes with a $250/month raise, starting in two months.',
  ch:[{t:'Enroll',c:1200,go:()=>addTimer(2,'raise',250,'Certification done: +$250/mo raise.'),tip:'Even at 24% on a card, $1,200 costs about $24 a month in interest. A $250/month raise repays it in five months. That is debt that earns.'},
      {t:'Not now',tip:'Safe, but that raise would have repaid its cost many times over in three years.'}]},
-{id:'course',tag:'Opportunity',w:2,once:1,cond:s=>s.m<=26,title:'Evening data course',
+{id:'course',tag:'Opportunity',w:2,once:1,cond:s=>s.m<=(s.len||36)-10,title:'Evening data course',
  text:'Six months of evening classes for $4,500. People who finish it at your company take home about $650/month more.',
  ch:[{t:'Enroll',c:4500,go:()=>{addTimer(5,'raise',650,'Course complete: +$650/mo raise.');joy(-6)},tip:'High-return borrowing. A personal loan at 10–15% beats putting this on a 24% card, and either way the raise pays it back within a year.'},
      {t:'Skip it',tip:'Skipping avoids debt, but gives up the best return on offer. Good debt buys income.'}]},
@@ -361,7 +423,7 @@ const EV=[
  text:'Review season. Your work has been solid all year. Ask for a raise?',
  ch:[{t:'Ask for $300/month more',go:()=>{if(rnd()<.6){S.income+=300;toast('Raise approved: +$300/mo.','good');confetti(40)}else toast('Not this cycle. Your manager noted the ask.','')},tip:'Raising income is the strongest lever in personal finance. Asking costs nothing.'},
      {t:'Keep quiet',tip:'Not asking is a guaranteed no.'}]},
-{id:'offer',tag:'Career',w:1.5,once:1,cond:s=>s.m>=8,title:'Job offer across town',
+{id:'offer',tag:'Career',w:1.5,once:1,cond:s=>s.m>=Math.min(8,Math.round((s.len||36)/3)),title:'Job offer across town',
  text:'Another company offers +$550/month take-home. The commute adds $150/month and long days.',
  ch:[{t:'Take the job',go:()=>{S.income+=550;S.living+=150;joy(-8)},tip:'Net +$400 a month. Always weigh a raise against the new costs it brings.'},
      {t:'Stay put',go:()=>joy(4),tip:'Sometimes peace of mind is worth more than a raise. Just make it a choice, not a default.'}]},
@@ -369,11 +431,11 @@ const EV=[
  text:'Your employer will match retirement contributions. Put in $200/month and they add $200 more.',
  ch:[{t:'Enroll at $200/month',go:()=>{S.k401=200},tip:'An employer match is an instant 100% return. Take it before almost anything else, as long as you stay current on every payment.'},
      {t:'Maybe later',tip:'That is $200 a month of free money left on the table.'}]},
-{id:'layoff',tag:'Shock',w:2.2,once:1,cond:s=>s.m>=7&&s.m<=30,title:'Layoffs at work',
+{id:'layoff',tag:'Shock',w:2.2,once:1,cond:s=>s.m>=Math.min(7,Math.round((s.len||36)/3))&&s.m<=(s.len||36)-6,title:'Layoffs at work',
  text:'Your team was cut. Severance covers this month, then nothing until you land something new.',
  ch:[{t:'Job hunt full time',go:()=>{S.laid=2},tip:'Two months with no paycheck. This is exactly what an emergency fund of three to six months of bills is for.'},
      {t:'Take a temp gig now',go:()=>{S.half=3;joy(-8)},tip:'Half pay for three months beats nothing. Bills don\'t pause.'}]},
-{id:'bonus',tag:'Windfall',w:1.5,once:1,cond:s=>s.m>=10,title:'Year-end bonus',
+{id:'bonus',tag:'Windfall',w:1.5,once:1,cond:s=>s.m>=Math.min(10,Math.round((s.len||36)*.4)),title:'Year-end bonus',
  text:'Surprise: a $2,500 bonus lands in your account.',
  ch:[{t:'Pay off pricey debt',go:()=>{S.cash+=2500;payDown(2500)},tip:'Paying off a 25% card is a guaranteed, tax-free 25% return. No investment reliably beats that.'},
      {t:'Invest it',go:()=>{S.inv+=2500},tip:'Investing makes sense once high-interest debt is gone. Stocks have averaged about 7% a year after inflation, less than any card APR.'},
@@ -677,7 +739,7 @@ function choose(i){
   reduce?out():setTimeout(out,380);
 }
 
-/* ---------- 36-month outlook ---------- */
+/* ---------- end-of-game outlook ---------- */
 const mulberry=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const projCache=new Map();
 function outlook(){
@@ -697,7 +759,7 @@ function outlook(){
         const d=S.ev.d,c=choicesFor(EVM[S.ev.id],d)[i],cost=val(c.c,d)||0;
         if(cost>0)charge(S.pay,cost);
         c.go&&c.go(S,d);S.ev.done=true;
-        let g=0;while(!S.over&&g++<40){if(S.joy<25&&!S.night&&S.cash>=90){S.cash-=90;joy(8);S.night=true}endMonth()}
+        let g=0;while(!S.over&&g++<END+4){if(S.joy<25&&!S.night&&S.cash>=90){S.cash-=90;joy(8);S.night=true}endMonth()}
         res.push({nw:nw(),fail:!!(S.over&&S.over.reason!=='done'),m:S.m});
       }
       const v=res.map(r=>r.nw).sort((a,b)=>a-b),f=res.filter(r=>r.fail);
@@ -715,7 +777,7 @@ function outlookHtml(o,O){
   const vals=O.filter(x=>x&&x.fail<.5).map(x=>x.med),lo=Math.min(...vals),mx=Math.max(...vals),base=lo-Math.max(1000,(mx-lo)*1.2),w=clamp((o.med-base)/(mx-base||1),.05,1)*100,gap=o.med-mx;
   const spread=o.hi-o.lo>Math.max(1500,Math.abs(o.med)*.15);
   const txt=o.fail>=.5?`Rope snaps around month ${o.failM} in ${Math.round(o.fail*100)}% of outlooks`
-    :`Month 36 outlook: about ${short(o.med)} net worth${spread?` (${short(o.lo)} to ${short(o.hi)})`:''}${o.best?' · best':gap<-100?` · ${short(gap)} vs best`:''}${o.fail>0?` · ${Math.round(o.fail*100)}% chance of falling`:''}`;
+    :`Month ${END} outlook: about ${short(o.med)} net worth${spread?` (${short(o.lo)} to ${short(o.hi)})`:''}${o.best?' · best':gap<-100?` · ${short(gap)} vs best`:''}${o.fail>0?` · ${Math.round(o.fail*100)}% chance of falling`:''}`;
   return `<small class="ol ${o.fail>=.5?'bad':o.best?'best':''}">${esc(txt)}</small><span class="ob ${o.fail>=.5?'bad':''}"><i style="width:${o.fail>=.5?100:w}%"></i></span>`;
 }
 
@@ -748,7 +810,7 @@ function coachLine(){
   if(S.cash<S.living)return 'Your safety net is under one month of bills. One surprise could land on a card at 25%.';
   if(S.joy<25)return 'Joy is low. Burnout costs unpaid days, and a $90 night out is cheaper.';
   if(S.cash>S.living*4)return 'Over four months of bills in cash. The extra could go to work in the index fund.';
-  return 'Adjust cards and investments below if you like, then pick a choice.';
+  return 'Adjust cards and moves in the side tabs if you like, then pick a choice.';
 }
 let evKey='',hudBuilt=false,shown={},bubKey='';
 const HUDK=[['nw','Net worth'],['inc','Monthly income'],['cash','Cash'],['inv','Invested'],['debt','Total debt'],['score','Credit score']];
@@ -782,21 +844,20 @@ function renderEvent(){
   if(!methods.some(x=>x.id===S.pay))S.pay='cash';
   box.style.setProperty('--t',TC[e.tag]||'#2f5fe0');
   const greyed=!S.ev.done&&costly&&chs.some(c=>val(c.c,d)>0&&!canPay(S.pay,val(c.c,d)));
-  box.innerHTML=`<div class="evh">${ICON[e.tag]||ICON.Life}<div><b>${e.tag}</b><span>${MN[(S.m-1)%12]}, year ${Math.ceil(S.m/12)} · month ${S.m} of ${END}</span></div></div><div class="evb">
+  box.innerHTML=`<div class="evh">${ICON[e.tag]||ICON.Life}<div><b>${e.tag}</b> <span>${MN[(S.m-1)%12]}, year ${Math.ceil(S.m/12)} · month ${S.m} of ${END}</span></div></div><div class="evb">
    <h2>${esc(e.title)}</h2><p class="lede">${val(e.text,d)}</p>`+
    (costly&&!S.ev.done?`<div class="paywith"><span>Pay with</span>${methods.map(x=>`<button class="s ${S.pay===x.id?'on':''}" data-pay="${x.id}">${esc(x.l)}<small>${money(x.a)} ${x.id==='cash'?'on hand':'available'}</small></button>`).join('')}</div>`:'')+
    `<div class="choices">${chs.map((c,i)=>{const cost=val(c.c,d)||0,dis=S.ev.done||(c.dis&&c.dis(S,d))||(cost>0&&!canPay(S.pay,cost));
      const h=val(c.h,d)||'',ol=O?outlookHtml(O[i],O):'';
      return `<button class="choice ${S.ev.pick===i?'picked':''}" data-ch="${i}" ${dis?'disabled':''}><span class="cl"><span class="k">${i+1}</span><span>${esc(c.t)}${h?`<small>${esc(h)}</small>`:''}${cost&&!S.ev.done?`<small class="cn">${esc(costNote(cost))}</small>`:''}${ol}</span></span>${cost?`<span class="cost">${money(cost)}</span>`:''}</button>`}).join('')}</div>`+
-   (greyed?`<p class="hint">Greyed-out choices cost more than the selected method can cover. Switch methods, or borrow below.</p>`:'')+
+   (greyed?`<p class="hint">Greyed-out choices cost more than the selected method can cover. Switch methods, or borrow in Moves.</p>`:'')+
    `<p class="hint"><b>Coach:</b> ${esc(coachLine())}</p>`+
-   `<p class="hint">${showProj?'Outlooks run each choice to month 36 with your current autopay and bill settings, across 20 simulated markets, assuming no other surprises. Joy counts too: whenever joy falls below 25 the outlook buys a $90 night out, and burnout can still strike.':'Outlooks are hidden.'} <button class="s" id="projT" style="min-height:36px;padding:2px 10px;font-size:14px">${showProj?'Hide outlooks':'Show outlooks'}</button></p></div>`;
+   `<p class="hint" title="${showProj?`Each choice is played to month ${END} with your current autopay and bill settings, across 20 simulated markets, assuming no other surprises. Joy counts too: whenever joy falls below 25 the outlook buys a $90 night out, and burnout can still strike.`:''}">${showProj?`Outlook: average net worth at month ${END} across 20 simulated runs with your current settings.`:'Outlooks are hidden.'}<button class="s" id="projT">${showProj?'Hide':'Show outlooks'}</button></p></div>`;
   if(key!==evKey){if(evKey)SFX.deal();evKey=key;box.classList.remove('out','deal');if(!reduce){void box.offsetWidth;box.classList.add('deal')}}
 }
 function renderWallet(){
   const o=loanOffer(),hasPL=S.loans.some(l=>l.kind==='pl'),n=nw();
-  $('#moves').innerHTML=`<h3>Your moves</h3>
-  <div class="mv"><h4>Invest</h4><p>Index fund: ${money(S.inv)}. Averages about 7% a year, but swings month to month.</p>
+  $('#moves').innerHTML=`<div class="mv"><h4>Invest</h4><p>Index fund: ${money(S.inv)}. Averages about 7% a year, but swings month to month.</p>
    <div class="btns"><button class="b" data-inv="500" ${S.cash<500?'disabled':''}>Invest $500</button><button class="b" data-inv="2000" ${S.cash<2000?'disabled':''}>Invest $2,000</button><button class="b2" data-sell="500" ${S.inv<1?'disabled':''}>Sell $500</button><button class="b2" data-sell="all" ${S.inv<1?'disabled':''}>Sell all</button></div></div>
   <div class="mv"><h4>Borrow</h4><p>${o.apr?`Personal loan: ${money(o.amt)} at ${pc(o.apr)} for 24 months, ${money(pmt(o.amt,o.apr/12,24))}/mo.`:'Personal loan: denied below a 600 score.'} Each application is a hard inquiry.</p>
    <div class="btns"><button class="b" id="takeLoan" ${hasPL||S.applied===S.m?'disabled':''}>${hasPL?'Loan already active':'Take the loan'}</button><button class="b2" id="applyCard" ${S.cards.length>=4||S.applied===S.m?'disabled':''}>Apply for a new card</button></div></div>
@@ -805,14 +866,14 @@ function renderWallet(){
   <div class="mv"><h4>Have some fun</h4><p>Joy drops every month. Under 15 you risk burnout and unpaid days.</p>
    <div class="btns"><button class="b2" id="night" ${S.night||!canPay(S.pay,90)?'disabled':''}>${S.night?'Done this month':'Night out, $90, +8 joy'}</button></div></div>`;
   $('#cards').innerHTML=S.cards.length?S.cards.map(c=>{const u=c.limit?c.bal/c.limit:0,ok=c.paid>=c.min-0.01,others=c.promo>0&&S.cards.some(x=>x!==c&&x.bal>0);
-    return `<div class="cc"><div class="face" style="--c:${c.col}"><b>${esc(c.name)}</b><span class="chip"></span><span>•••• ${c.l4}</span></div>
-    <div><div class="row"><span class="num debt">${money(c.bal)}</span><span class="muted">of ${money(c.limit)}</span><span class="muted">${c.promo>0?`<b class="gain">0% for ${c.promo} more mo</b>`:pc(curApr(c))+' APR'+(c.pen?' (penalty)':'')}${c.cb?` · ${pc(c.cb)} back`:''}</span></div>
+    return `<div class="cc"><div class="cch"><span class="face" style="--c:${c.col}">${c.l4}</span><b>${esc(c.name)}</b><span class="num debt">${money(c.bal)}</span></div>
+    <div class="muted">of ${money(c.limit)} · ${c.promo>0?`<b class="gain">0% for ${c.promo} more mo</b>`:pc(curApr(c))+' APR'+(c.pen?' (penalty)':'')}${c.cb?` · ${pc(c.cb)} back`:''}</div>
     <div class="bar"><i class="${u>.3?'hi':''}" style="width:${clamp(u,0,1)*100}%"></i></div>
-    <div class="muted">Minimum due ${money(c.min)} · paid ${money(c.paid)}${c.min>0?(ok?' · covered':' · <b class="debt">not yet covered</b>'):''}${c.bonus?` · bonus: ${money(c.bonus.spent)} of ${money(c.bonus.need)} spent, ${c.bonus.left} mo left`:''}</div>
-    <div class="btns"><button class="b2" data-pm="${c.id}" ${ok||S.cash<=0?'disabled':''}>Pay minimum</button><button class="b" data-pf="${c.id}" ${c.bal<0.5||S.cash<=0?'disabled':''}>Pay in full</button>${others?`<button class="b2" data-tr="${c.id}">Transfer here (3% fee)</button>`:''}</div>
-    <div class="auto">Autopay ${['off','min','full'].map(a=>`<button class="s ${c.auto===a?'on':''}" data-auto="${c.id}" data-v="${a}">${a==='off'?'Off':a==='min'?'Minimum':'Full balance'}</button>`).join('')}</div></div></div>`}).join(''):'<p class="muted">No cards yet.</p>';
-  $('#loans').innerHTML=S.loans.length?S.loans.map(l=>`<div class="ln"><div class="row"><b>${esc(l.name)}</b><span class="num debt">${money(l.bal)}</span><span class="muted">${l.payday?'≈390% APR':pc(l.apr)+' APR'}${l.defer?' (deferred interest)':''} · ${money(Math.min(l.pay,l.bal))}/mo · ${l.n} mo left</span></div>
-    <div class="btns"><button class="b2" data-lx="${l.id}" ${S.cash<1?'disabled':''}>Pay $500 extra</button><button class="b2" data-lo="${l.id}" ${S.cash<l.bal?'disabled':''}>Pay off</button></div></div>`).join(''):'<p class="muted">No loans. Loan payments come out of cash automatically each month.</p>';
+    <div class="muted">Minimum ${money(c.min)} · paid ${money(c.paid)}${c.min>0?(ok?' · covered':' · <b class="debt">not covered</b>'):''}${c.bonus?` · bonus: ${money(c.bonus.spent)} of ${money(c.bonus.need)} spent, ${c.bonus.left} mo left`:''}</div>
+    <div class="btns"><button class="b2" data-pm="${c.id}" ${ok||S.cash<=0?'disabled':''}>Pay minimum</button><button class="b" data-pf="${c.id}" ${c.bal<0.5||S.cash<=0?'disabled':''}>Pay in full</button>${others?`<button class="b2" data-tr="${c.id}">Transfer here (3%)</button>`:''}</div>
+    <div class="auto">Autopay ${['off','min','full'].map(a=>`<button class="s ${c.auto===a?'on':''}" data-auto="${c.id}" data-v="${a}">${a==='off'?'Off':a==='min'?'Minimum':'Full balance'}</button>`).join('')}</div></div>`}).join(''):'<p class="muted">No cards yet.</p>';
+  $('#loans').innerHTML=S.loans.length?S.loans.map(l=>`<div class="ln"><div class="cch"><span class="face" style="--c:#6d7ba3">LOAN</span><b>${esc(l.name)}</b><span class="num debt">${money(l.bal)}</span></div><div class="muted">${l.payday?'≈390% APR':pc(l.apr)+' APR'}${l.defer?' (deferred interest)':''} · ${money(Math.min(l.pay,l.bal))}/mo · ${l.n} mo left</div>
+    <div class="btns"><button class="b2" data-lx="${l.id}" ${S.cash<1?'disabled':''}>Pay $500 extra</button><button class="b2" data-lo="${l.id}" ${S.cash<l.bal?'disabled':''}>Pay off</button></div></div>`).join(''):'';
   if(S.rc){$('#rcH').textContent='Statement: '+S.rc.lab;
     $('#rcpt').innerHTML=S.rc.R.filter(r=>Math.abs(r[1])>=1||(r[2]||0)>=1).map(r=>`<div class="rc"><span>${esc(r[0])}</span><span class="${r[1]>0?'gain':r[1]<0||r[2]?'debt':''}">${r[2]?'+'+money(r[2])+' owed':sgn(r[1])}</span></div>`).join('')+
     `<div class="rc tot"><span>Net worth change</span><span class="${S.rc.dn>=0?'gain':'debt'}">${sgn(S.rc.dn)}</span></div>`}
@@ -821,7 +882,7 @@ function renderWallet(){
   $('#hist').innerHTML=Array.from({length:END},(_,i)=>{const v=hv[i];if(v===undefined)return '<i style="opacity:0"></i>';return `<i class="${v<0?'neg':''}" style="height:${Math.max(2,Math.abs(v)/mx*100)}%" title="Month ${i+1}: ${money(v)}"></i>`}).join('');
 }
 function renderBubble(){
-  const t=S.tip?`<b>Lesson.</b> ${esc(S.tip)}`:S.m===1?'Hi! Three years on this rope. Pick a choice on the card below and the month plays out.':'';
+  const t=S.tip?`<b>Lesson.</b> ${esc(S.tip)}`:S.m===1?`Hi! ${END} months on this rope. Pick a choice on the card below and the month plays out.`:'';
   const b=$('#bubble');
   if(t!==bubKey){bubKey=t;b.innerHTML=t;b.hidden=!t;b.classList.remove('say');if(!reduce&&t){void b.offsetWidth;b.classList.add('say')}}
 }
@@ -876,7 +937,7 @@ function renderInfo(){
   const up=`<section><h3>Coming up</h3><ul class="upc">${U.length?U.map(x=>`<li><em>${x[0]==='+'?'Good':x[0]==='−'?'Cost':x[0]==='?'?'Pending':'Watch'}</em>${esc(x[1])}</li>`).join(''):'<li class="muted">Nothing scheduled.</li>'}</ul></section>`;
   const P=scoreParts(),pt=v=>`${v>=0?'+':'−'}${Math.abs(Math.round(v))}`;
   const cs=`<section><h3>Credit score: ${S.score} <span>updates at each statement</span></h3>
-    <div class="fl"><span>Payment history: ${S.onTime} on time, ${S.st.late} late</span><span class="${P.hist>=0?'gain':'debt'}">${pt(P.hist)}</span></div>
+    <div class="fl"><span>Payment history: ${S.onTime} on time, ${S.st.late} late${S.lates.some(m=>m<1)?` (+${S.lates.filter(m=>m<1).length} before you started)`:''}</span><span class="${P.hist>=0?'gain':'debt'}">${pt(P.hist)}</span></div>
     <div class="fl"><span>Card utilization now: ${pc(P.u)} <small class="muted">(best under 10%)</small></span><span class="${P.ut>=25?'gain':P.ut<0?'debt':''}">${pt(P.ut)}</span></div>
     <div class="fl"><span>Hard inquiries this year: ${P.ni}</span><span class="${P.inq<0?'debt':''}">${pt(P.inq)}</span></div>
     <div class="fl"><span>Account age and mix</span><span class="gain">${pt(P.age)}</span></div>
@@ -888,8 +949,12 @@ function renderInfo(){
     ${av?`<div class="fl"><span>${esc(S.assets.map(a=>a.name).join(', '))} (value)</span><span>${money(av)}</span></div>`:''}
     <div class="fl"><span>Card balances</span><span class="${cd?'debt':''}">${cd?'−':''}${money(cd)}</span></div>
     <div class="fl"><span>Loans</span><span class="${ld?'debt':''}">${ld?'−':''}${money(ld)}</span></div></section>`;
-  $('#info').innerHTML=cf+up+cs+nwS;
+  $('#info').innerHTML=cf+up;$('#stats').innerHTML=cs+nwS;
 }
+const wideMQ=matchMedia('(min-width:900px)');
+function syncTabs(){const t=$('#app').dataset.tab,eff=t==='play'&&wideMQ.matches?'money':t;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===eff))}
+function setTab(t){$('#app').dataset.tab=t;syncTabs();if(t==='play'&&G.rope)sceneState()}
+wideMQ.addEventListener?.('change',syncTabs);syncTabs();
 function render(){
   if(!S||SIM)return;
   $('#when').textContent=`${MN[(S.m-1)%12]} · Year ${Math.ceil(S.m/12)} · Month ${S.m} of ${END}`;
@@ -952,7 +1017,7 @@ function floaters(items){
   const f=$('#floats');
   items.forEach((x,i)=>{const el=document.createElement('div');el.className='flt '+(x[1]>=0?'up':'dn');
     el.innerHTML=`${esc(sgn(x[1]))}<small>${esc(x[0])}</small>`;
-    const top0=innerWidth>=900?$('#hud').offsetHeight+70:G.ry-90*G.k;
+    const top0=G.ry-80*G.k;
     el.style.left=clamp(walkX+150*G.k,90,G.W-90)+'px';el.style.top=(Math.max(12,top0)+i*24)+'px';el.style.animationDelay=(i*.12)+'s';
     f.appendChild(el);setTimeout(()=>el.remove(),2800)});
 }
@@ -987,7 +1052,7 @@ function checkLive(){
 function afterMonth(R){
   if(SIM)return;
   floaters(R.map(r=>[r[0].split(' · ')[0].split(' (')[0].split(':')[0],r[1]||-(r[2]||0)]).filter(x=>Math.abs(x[1])>=5).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,4));
-  if(S.m===13||S.m===25)banner(`Year ${(S.m-1)/12} complete`,`Net worth ${money(nw())} · credit score ${S.score}`,'good');
+  if(S.m>1&&(S.m-1)%12===0&&S.m<=END)banner(`Year ${(S.m-1)/12} complete`,`Net worth ${money(nw())} · credit score ${S.score}`,'good');
   checkLive();
   if(fxBad){fxBad=false;shake()}
 }
@@ -1010,7 +1075,7 @@ function buildScene(){
     cl+=`<g class="cld" data-x="${cx}" data-y="${cy}" data-v="${.008+r()*.014}" transform="translate(${cx} ${cy})"><g transform="scale(${s})"><ellipse cx="0" cy="4" rx="74" ry="20" fill="#252f50"/><circle cx="-26" cy="-10" r="24" fill="#2c3760"/><circle cx="16" cy="-16" r="31" fill="#323e69"/><circle cx="20" cy="-24" r="14" fill="#3a4776"/><ellipse cx="0" cy="12" rx="68" ry="10" fill="#1a2240"/></g></g>`}
   let rn='';for(let i=0;i<90;i++){const x=r()*(W+120)-60,y=r()*H;rn+=`<line x1="${x}" y1="${y}" x2="${x-6}" y2="${y+16}"/><line x1="${x}" y1="${y-H}" x2="${x-6}" y2="${y-H+16}"/>`}
   const tower=flip=>{const x=flip?W-tw:0;return `<rect x="${x}" y="${ry}" width="${tw}" height="${H-ry}" fill="#0a1532"/><rect x="${flip?x:x+tw-4}" y="${ry}" width="4" height="${H-ry}" fill="#2a4c96"/><rect x="${x-4}" y="${ry-6}" width="${tw+8}" height="8" rx="2" fill="#1b3170"/>
-    <text x="${flip?W-6:6}" y="${H-10}" text-anchor="${flip?'end':'start'}" fill="#c9d3f0" font-size="13" font-family="Red Hat Text,sans-serif" font-weight="700">${flip?'Month 36':'Start'}</text>`};
+    <text x="${flip?W-6:6}" y="${H-10}" text-anchor="${flip?'end':'start'}" fill="#c9d3f0" font-size="13" font-family="Red Hat Text,sans-serif" font-weight="700">${flip?'Month '+END:'Start'}</text>`};
   svg.innerHTML=`<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050f2c"/><stop offset="1" stop-color="#1c4a8c"/></linearGradient>
    <linearGradient id="stg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14101f"/><stop offset="1" stop-color="#4a1838"/></linearGradient>
    <radialGradient id="moonglow"><stop offset="0" stop-color="#fff6dc" stop-opacity=".35"/><stop offset="1" stop-color="#fff6dc" stop-opacity="0"/></radialGradient></defs>
@@ -1028,8 +1093,8 @@ function buildScene(){
      <circle cy="-60" r="8" fill="#f1c7a5"/><path d="M-8 -61 Q0 -73 8 -61 Q0 -66 -8 -61Z" fill="#2b1b16"/>
      <line x1="-70" y1="-40" x2="70" y2="-40" stroke="#d9dfef" stroke-width="3" stroke-linecap="round"/>
      <circle id="bagD" cx="-70" cy="-32" r="8" fill="#e0115f" stroke="#ffffff55"/><circle id="bagS" cx="70" cy="-32" r="8" fill="#38d8ab" stroke="#ffffff55"/>
-     <text id="labD" x="-70" y="0" text-anchor="middle" fill="#ffb3cd" font-size="13" font-weight="700" font-family="Red Hat Text,sans-serif"></text>
-     <text id="labS" x="70" y="0" text-anchor="middle" fill="#a6f2da" font-size="13" font-weight="700" font-family="Red Hat Text,sans-serif"></text>
+     <text id="labD" x="-60" y="0" text-anchor="end" fill="#ffb3cd" font-size="13" font-weight="700" font-family="Red Hat Text,sans-serif"></text>
+     <text id="labS" x="60" y="0" text-anchor="start" fill="#a6f2da" font-size="13" font-weight="700" font-family="Red Hat Text,sans-serif"></text>
    </g>
    <text id="netLab" x="${W-tw-14}" y="${ny-20}" text-anchor="end" fill="#c9d3f0" font-size="13" font-family="Red Hat Text,sans-serif"></text>
    <rect id="bolt" width="${W}" height="${H}" fill="#dfe8ff" opacity="0"/>`;
@@ -1081,8 +1146,8 @@ function frame(t){
     if(flashV>.01){flashV*=.85;G.bolt.setAttribute('opacity',flashV)}else if(flashV){flashV=0;G.bolt.setAttribute('opacity',0)}
   }
   const b=$('#bubble');
-  if(innerWidth>=600&&!b.hidden){const bw=b.offsetWidth,left=clamp(walkX-36,8,W-bw-8);
-    b.style.setProperty('--bx',left+'px');b.style.setProperty('--by',(ry+sag+52*k)+'px');b.style.setProperty('--tail',clamp(walkX-left-8,12,bw-28)+'px')}
+  if(!b.hidden&&wideMQ.matches){const bw=b.offsetWidth,gap=95*k,left=walkX<W/2?clamp(walkX+gap,8,W-bw-8):clamp(walkX-gap-bw,8,W-bw-8);
+    b.style.setProperty('--bx',left+'px')}
 }
 function loop(t){frame(t);requestAnimationFrame(loop)}
 const ro=new ResizeObserver(()=>buildScene());ro.observe(svg);
@@ -1090,40 +1155,46 @@ if(!reduce)requestAnimationFrame(loop);
 
 /* ---------- toasts, persistence ---------- */
 function toast(t,kind){if(SIM)return;const el=document.createElement('div');el.className='toast '+(kind||'');el.textContent=t;$('#toasts').appendChild(el);
-  setTimeout(()=>el.remove(),3800);while($('#toasts').children.length>3)$('#toasts').firstChild.remove()}
+  setTimeout(()=>el.remove(),3800);while($('#toasts').children.length>(wideMQ.matches?3:2))$('#toasts').firstChild.remove()}
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 function save(){if(S&&!S.over)ls.set('tightrope-save',S)}
 
 /* ---------- start / end ---------- */
 function newGame(pid){
   const p=PROFILES.find(x=>x.id===pid);
-  S={v:1,pid,m:1,cash:p.cash,inv:0,income:p.income,inc0:p.income,side:0,living:p.living,joy:60,base:p.base,age:p.age,
+  END=selLen;
+  S={v:1,pid,len:END,m:1,cash:p.cash,inv:0,income:p.income,inc0:p.income+(p.side||0),side:p.side||0,living:p.living,joy:60,base:p.base,age:p.age,
     cards:[],loans:[],assets:[],timers:[],inq:[],lates:[],onTime:0,streak:0,bills:'cash',pay:'cash',ev:null,used:{},lastEv:'',seq:0,
     laid:0,half:0,k401:0,mkt:0,yield:.04,od:0,crit:0,applied:0,night:false,hadLoan:false,hist:[],rc:null,over:null,score:0,got:[],ms:[],tip:'',
     st:{int:0,lint:0,fees:0,cb:0,late:0,zr:0,zb:0,peak:0,pu:0,inv:0}};
   p.cards.forEach(c=>S.cards.push(mkCard(c)));
   p.loans.forEach(l=>addLoan(l.name,l.bal,l.apr,l.n));
-  if(pid==='climb')S.assets.push({name:'Car',val:11000,dep:.012});
+  (p.assets||[]).forEach(a=>S.assets.push({...a}));(p.lates||[]).forEach(m=>S.lates.push(m));
   S.score=calcScore();S.st.peak=S.score;S.nw0=nw();
   const R=[];startMonth(R);S.rc=null;
   shown={};evKey='';bubKey='';walkX=null;fallY=0;busy=false;
   $('#ovStart').hidden=true;$('#ovEnd').hidden=true;
-  render();
+  setTab('play');buildScene();render();
 }
+const LENS=[[12,'1 year','quick'],[24,'2 years','short'],[36,'3 years','standard'],[48,'4 years','long']];
+const bkey=(pid,len)=>len===36?pid:pid+'@'+len;
 function showStart(){
   const best=ls.get('tightrope-best')||{};
-  $('#profiles').innerHTML=PROFILES.map(p=>`<button class="prof" data-prof="${p.id}"><em>${p.lvl}</em><b>${p.name}</b><span>${p.blurb}</span><span>${money(p.income)}/mo pay · ${money(p.living)}/mo bills${p.loans.length||p.cards.some(c=>c.bal)?' · '+money(p.cards.reduce((a,c)=>a+c.bal,0)+p.loans.reduce((a,l)=>a+l.bal,0))+' debt':''}</span>${best[p.id]!==undefined?`<span>Best score: ${best[p.id].toLocaleString('en-US')}</span>`:''}</button>`).join('');
-  $('#cont').innerHTML=S&&!S.over?`<p><button class="b" id="resume">Resume month ${S.m}</button></p>`:'';
+  $('#lens').innerHTML=LENS.map(l=>`<button class="s ${selLen===l[0]?'on':''}" data-len="${l[0]}" aria-pressed="${selLen===l[0]}">${l[1]}<small>${l[0]} months · ${l[2]}</small></button>`).join('');
+  $('#profiles').innerHTML=PROFILES.map(p=>{const dt=p.cards.reduce((a,c)=>a+c.bal,0)+p.loans.reduce((a,l)=>a+l.bal,0),bs=best[bkey(p.id,selLen)];
+    return `<button class="prof" data-prof="${p.id}"><em class="${p.lvl==='Hard'?'hard':p.lvl==='Expert'?'exp':''}">${p.lvl}</em><b>${p.name}</b><span class="bl">${p.blurb}</span><span>${money(p.income)}/mo pay${p.side?' + '+money(p.side)+' side':''} · ${money(p.living)}/mo bills · ${dt?money(dt)+' debt':'no debt'}</span>${bs!==undefined?`<span class="bs">Best (${selLen} mo): ${bs.toLocaleString('en-US')}</span>`:''}</button>`}).join('');
+  $('#cont').innerHTML=S&&!S.over?`<p><button class="b" id="resume">Resume month ${S.m} of ${END}</button></p>`:'';
+  $('#how').open=innerWidth>=900&&innerHeight>=860;
   $('#ovStart').hidden=false;
 }
 const RANKS=[[-1e9,'Rope burn'],[10000,'Wobbly walker'],[30000,'Steady stepper'],[55000,'Balancing act'],[85000,'High-wire pro'],[120000,'Leverage legend']];
 function finish(reason){
   S.over={reason};if(SIM)return;
   const n=nw(),gain=n-S.nw0,pts=Math.round(gain+(S.score-600)*40),done=reason==='done';
-  const rank=done?RANKS.filter(r=>pts>=r[0]).pop()[1]:reason==='spiral'?'The rope snapped':'Sent to collections';
+  const rank=done?RANKS.filter(r=>pts>=r[0]*END/36).pop()[1]:reason==='spiral'?'The rope snapped':'Sent to collections';
   const got=done?ACH.filter(a=>a[2](S)).map(a=>a[0]):[];
-  const best=ls.get('tightrope-best')||{},prev=best[S.pid];
-  const rec=done&&(prev===undefined||pts>prev);if(rec){best[S.pid]=pts;ls.set('tightrope-best',best)}
+  const best=ls.get('tightrope-best')||{},bk=bkey(S.pid,END),prev=best[bk];
+  const rec=done&&(prev===undefined||pts>prev);if(rec){best[bk]=pts;ls.set('tightrope-best',best)}
   ls.del('tightrope-save');
   const why=done?`You made it across all ${END} months.`:reason==='spiral'?`Month ${S.m}: three straight months of critical strain. Your debt was growing faster than you could pay it down.`:`Month ${S.m}: you overdrew your account two months running, and the debt went to collections.`;
   const lessons=[
@@ -1134,7 +1205,7 @@ function finish(reason){
     `Peak card utilization: <b>${pc(S.st.pu)}</b>.`
   ];
   $('#endBody').innerHTML=`<span class="tag ${done?'good':'bad'}" style="font-weight:700;color:${done?'var(--gain)':'var(--debt)'}">${done?'Final score':'Game over'}</span>
-   <h2>${rank}</h2><p class="lede">${why}${rec?' New best for this starting life.':''}</p>
+   <h2>${rank}</h2><p class="lede">${why}${rec?' New best for this life at this length.':''}</p>
    <div class="big"><div><small>Score</small><b>${pts.toLocaleString('en-US')}</b></div><div><small>Net worth</small><b class="${n>=0?'gain':'debt'}">${money(n)}</b><small>${sgn(gain)} since month 1</small></div><div><small>Credit score</small><b>${S.score}</b></div><div><small>Debt left</small><b class="${debt()>0?'debt':''}">${money(debt())}</b></div></div>
    <p class="muted">Score = net worth gained + 40 × (credit score − 600).${prev!==undefined?` Previous best: ${prev.toLocaleString('en-US')}.`:''}</p>
    <h3>What happened</h3><ul class="lessons">${lessons.map(l=>`<li>${l}</li>`).join('')}</ul>
@@ -1153,6 +1224,8 @@ document.addEventListener('click',ev=>{
   SFX.init();
   if(b.id==='mute'){SFX.toggle();muteLabel();return}
   if(ds.ch===undefined&&!b.disabled)SFX.click();
+  if(ds.tab)return setTab(ds.tab);
+  if(ds.len){selLen=+ds.len;try{localStorage.setItem('tightrope-len',selLen)}catch(e){}return showStart()}
   if(ds.prof)return newGame(ds.prof);
   if(b.id==='resume'){$('#ovStart').hidden=true;return render()}
   if(b.id==='again')return newGame(S.pid);
@@ -1184,7 +1257,7 @@ window.claude?.hot?.snapshot?.(()=>({S}));
 function start(d){
   const saved=d&&d.S&&d.S.v===1?d.S:ls.get('tightrope-save');
   if(saved&&saved.v===1&&!saved.over){
-    S=saved;S.got=S.got||[];S.ms=S.ms||[];S.streak=S.streak||0;S.tip=S.tip||'';
+    S=saved;S.len=S.len||36;END=S.len;buildScene();S.got=S.got||[];S.ms=S.ms||[];S.streak=S.streak||0;S.tip=S.tip||'';
     if(S.ev.done)endMonth();else render();
     showStart();
   }else showStart();
