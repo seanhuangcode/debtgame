@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tightrope debt game</title>
+<meta name="claude:search" content="A month-by-month money game where you walk a tightrope across a night city for three years, using credit cards, loans and investments to grow net worth without falling into a debt spiral. Each month brings an event card, card statements, a credit score, a strain meter and a joy meter. A personal-finance simulator in the spirit of a budgeting board game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700;900&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#0b1f4b,#070f26);--band:light-dark(#12296000,#0b183a00);--panel:light-dark(#ffffff,#101c40);--ink:light-dark(#0b1630,#e9edf9);--sub:light-dark(#525d7c,#9ba7c9);--line:light-dark(#dfe4f0,#26335e);--soft:light-dark(#f1f3f9,#0b1532);--debt:light-dark(#cc0f56,#ff4f8e);--gain:light-dark(#087f66,#38d8ab);--btn:light-dark(#0b1f4b,#e9edf9);--btnink:light-dark(#ffffff,#0b1630);--mag:#e0115f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:#fff;font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip;padding-bottom:88px}
+h1,h2,h3,.num{font-family:"Red Hat Display",system-ui,sans-serif}
+h2{font-size:clamp(24px,3vw,30px);line-height:1.1;margin:4px 0 8px}
+h3{font-size:18px;margin:0 0 10px}
+p{margin:0 0 12px}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 14px;font-weight:700;color:inherit;background:none}
+button:focus-visible{outline:3px solid #6fa0ff;outline-offset:2px}
+button:disabled{opacity:.42;cursor:not-allowed}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(16px,4vw);padding-right:max(16px,4vw)}
+.top{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;padding-top:14px;padding-bottom:12px}
+.top h1{font-size:clamp(30px,4.4vw,44px);line-height:1.05;margin:0;font-weight:900}
+.when{color:#c9d3f0;font-weight:500;font-size:17px}
+.sp{flex:1}
+.ghost{color:#fff;border:1.5px solid #ffffff55}
+.ghost:hover{background:#ffffff14}
+.stage{height:clamp(230px,40vh,390px);position:relative}
+#scene{width:100%;height:100%;display:block}
+.coachbar{background:#13296a}
+.coach{display:flex;gap:12px;align-items:baseline;padding-top:12px;padding-bottom:12px;font-size:16px;color:#e6ebfa}
+.coach b{font-family:"Red Hat Display",sans-serif;color:#fff;flex:none;background:var(--mag);border-radius:999px;padding:2px 10px;font-size:14px}
+.hud{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding-top:16px;padding-bottom:16px}
+.stat{background:#ffffff12;border-radius:14px;padding:10px 14px;position:relative}
+.stat small{display:block;color:#c3cdee;font-size:13px}
+.stat .num{font-size:clamp(22px,2.4vw,28px);font-weight:700;line-height:1.15;display:block}
+.stat .num.bad{color:#ff6b9f}.stat .num.good{color:#5ee6bd}
+.stat .meta{font-size:13px;color:#c3cdee}
+.meter{height:8px;border-radius:9px;background:#ffffff22;margin-top:6px;position:relative;overflow:hidden}
+.meter i{position:absolute;left:0;top:0;bottom:0;border-radius:9px;background:#5ee6bd}
+.meter.strain{background:linear-gradient(90deg,#2fbf93 0 33%,#e7c14a 33% 66%,#ff5b8f 66% 100%)}
+.meter.strain i{background:none;border-right:3px solid #fff;box-shadow:2px 0 0 #0b1f4b;border-radius:0}
+.pop{position:absolute;right:12px;top:6px;font-weight:700;font-size:14px;pointer-events:none;animation:pop 1.4s ease-out forwards}
+.pop.up{color:#5ee6bd}.pop.dn{color:#ff6b9f}
+@keyframes pop{from{opacity:1;transform:translateY(4px)}to{opacity:0;transform:translateY(-18px)}}
+.grid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:880px){.grid{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}}
+.col{display:grid;gap:16px;align-content:start}
+.card{background:var(--panel);color:var(--ink);border-radius:18px;padding:clamp(16px,2.2vw,24px)}
+.tag{display:inline-block;font-size:13px;font-weight:700;border-radius:999px;padding:2px 10px;background:var(--soft);color:var(--sub)}
+.tag.bad{background:color-mix(in srgb,var(--debt) 14%,transparent);color:var(--debt)}
+.tag.good{background:color-mix(in srgb,var(--gain) 14%,transparent);color:var(--gain)}
+.lede{font-size:17px}
+.paywith{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 12px}
+.paywith>span{font-size:14px;color:var(--sub);margin-right:4px}
+.s{background:var(--soft);color:var(--ink);border:1.5px solid var(--line);font-weight:600;text-align:left;line-height:1.15;padding:6px 12px}
+.s small{display:block;font-weight:500;font-size:13px;color:var(--sub)}
+.s.on{background:var(--btn);color:var(--btnink);border-color:var(--btn)}
+.s.on small{color:inherit;opacity:.8}
+.choices{display:grid;gap:8px}
+.choice{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;background:var(--soft);color:var(--ink);border:1.5px solid var(--line);padding:10px 14px;min-height:52px}
+.choice:not(:disabled):hover{border-color:var(--btn)}
+.choice .k{color:var(--sub);font-weight:500;margin-right:6px}
+.choice .cost{font-family:"Red Hat Display",sans-serif;color:var(--debt);flex:none}
+.choice.picked{background:var(--btn);color:var(--btnink);border-color:var(--btn);opacity:1}
+.choice.picked .cost,.choice.picked .k{color:inherit}
+.tip{margin:14px 0 0;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--gain) 12%,var(--panel));font-size:16px}
+.tip b{color:var(--gain)}
+.b{background:var(--btn);color:var(--btnink)}
+.b2{background:var(--soft);color:var(--ink);border:1.5px solid var(--line)}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.mv{border-top:1px solid var(--line);padding:12px 0}
+.mv:first-of-type{border-top:0;padding-top:0}
+.mv p{font-size:15px;color:var(--sub);margin:0}
+.mv h4{margin:0 0 2px;font-size:16px;font-family:"Red Hat Display",sans-serif}
+.cc{display:grid;grid-template-columns:118px minmax(0,1fr);gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+.cc:first-child{border-top:0;padding-top:0}
+.face{aspect-ratio:85.6/54;border-radius:9px;background:linear-gradient(140deg,var(--c),color-mix(in srgb,var(--c) 55%,#000));color:#fff;padding:7px 9px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:inset 0 1px 0 #ffffff40,0 3px 8px #0003;font-size:13px;line-height:1.1}
+.face .chip{width:20px;height:15px;border-radius:3px;background:linear-gradient(135deg,#f3dc9a,#b99446)}
+.face b{font-family:"Red Hat Display",sans-serif;font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.row .num{font-size:22px;font-weight:700}
+.debt{color:var(--debt)}.gain{color:var(--gain)}
+.muted{color:var(--sub);font-size:14px}
+.bar{height:8px;border-radius:9px;background:var(--soft);border:1px solid var(--line);margin:6px 0;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--gain)}
+.bar i.hi{background:var(--debt)}
+.auto{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;font-size:14px;color:var(--sub)}
+.auto .s{min-height:40px;padding:4px 10px;font-size:14px}
+.ln{padding:10px 0;border-top:1px solid var(--line)}
+.ln:first-child{border-top:0;padding-top:0}
+.rc{display:flex;justify-content:space-between;gap:10px;padding:3px 0;font-size:15px}
+.rc span:last-child{font-family:"Red Hat Display",sans-serif;font-weight:700;white-space:nowrap}
+.rc.tot{border-top:1px solid var(--line);margin-top:6px;padding-top:8px}
+.hist{display:flex;align-items:flex-end;gap:2px;height:90px;border-bottom:1px solid var(--line);margin-top:6px}
+.hist i{flex:1;background:var(--gain);border-radius:3px 3px 0 0;min-height:2px}
+.hist i.neg{background:var(--debt);align-self:flex-start;border-radius:0 0 3px 3px}
+.foot{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-top:1px solid #ffffff22;z-index:5;padding-bottom:env(safe-area-inset-bottom,0px)}
+.fin{display:flex;align-items:center;gap:12px;padding-top:10px;padding-bottom:10px}
+.fin span{flex:1;color:#c9d3f0;font-size:14px}
+.go{background:#fff;color:#0b1f4b;font-size:18px;padding:0 26px;min-height:52px;border-radius:14px;font-family:"Red Hat Display",sans-serif}
+.go:not(:disabled){box-shadow:0 0 0 4px #e0115f66}
+.toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;display:grid;gap:8px;z-index:6;width:min(520px,calc(100% - 32px));pointer-events:none}
+.toast{background:#fff;color:#0b1630;border-radius:12px;padding:10px 14px;box-shadow:0 8px 24px #0006;font-size:15px;animation:tin .25s ease-out}
+.toast.good{border-left:6px solid #0a8f72}.toast.bad{border-left:6px solid #e0115f}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}}
+.ov{position:fixed;inset:0;background:#040a1ed9;display:grid;place-items:center;padding:16px;z-index:10}
+.ov[hidden]{display:none}
+.sheet{background:var(--panel);color:var(--ink);border-radius:22px;padding:clamp(20px,4vw,36px);width:min(760px,100%);max-height:calc(100% - 8px);overflow:auto}
+.sheet h2{font-size:clamp(34px,5vw,50px);line-height:1.05;font-weight:900;margin:0 0 8px}
+.rules{padding-left:20px;margin:12px 0 18px}
+.rules li{margin-bottom:8px}
+.profiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.prof{background:var(--soft);border:1.5px solid var(--line);color:var(--ink);text-align:left;padding:14px;border-radius:14px;display:grid;gap:4px}
+.prof:hover{border-color:var(--btn)}
+.prof b{font-family:"Red Hat Display",sans-serif;font-size:19px}
+.prof span{font-weight:500;color:var(--sub);font-size:14px}
+.prof em{font-style:normal;font-size:13px;font-weight:700;color:var(--gain)}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0}
+.big div{background:var(--soft);border-radius:14px;padding:12px 14px}
+.big small{display:block;color:var(--sub);font-size:13px}
+.big b{font-family:"Red Hat Display",sans-serif;font-size:26px}
+.ach{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:10px 0 18px}
+.ach div{border:1.5px dashed var(--line);border-radius:12px;padding:8px 12px;color:var(--sub);font-size:14px}
+.ach div.got{border:1.5px solid var(--gain);color:var(--ink)}
+.ach b{display:block;font-size:15px}
+.ach .got b{color:var(--gain)}
+.lessons{margin:0 0 16px;padding:0;list-style:none}
+.lessons li{padding:8px 0;border-top:1px solid var(--line)}
+@media(max-width:520px){.hud{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.stat{padding:8px 10px}.stat .num{font-size:19px}.stat .meta{display:none}.cc{grid-template-columns:92px minmax(0,1fr);gap:10px}.face{font-size:13px;padding:5px 7px}.coach{font-size:15px}}
+@media(prefers-reduced-motion:reduce){.pop,.toast{animation:none}}
+</style>
+</head>
+<body>
+<header class="wrap top">
+  <h1>Tightrope</h1>
+  <span class="when" id="when">Three years. One paycheck.</span>
+  <span class="sp"></span>
+  <button class="ghost" id="help">How to play</button>
+  <button class="ghost" id="restart">New game</button>
+</header>
+<section class="stage"><svg id="scene" role="img" aria-label="A tightrope walker crossing between two towers above a night city, holding a pole weighted with debt on one end and savings on the other"></svg></section>
+<div class="coachbar"><div class="wrap coach"><b>Coach</b><span id="coach">Pick a starting life to begin.</span></div></div>
+<section class="wrap hud" id="hud"></section>
+<main class="wrap grid">
+  <div class="col">
+    <article class="card" id="event"></article>
+    <article class="card" id="moves"></article>
+  </div>
+  <div class="col">
+    <article class="card"><h3>Credit cards</h3><div id="cards"></div></article>
+    <article class="card" id="loanBox"><h3>Loans</h3><div id="loans"></div></article>
+    <article class="card"><h3 id="rcH">Last statement</h3><div id="rcpt"></div><h3 style="margin-top:16px">Net worth by month</h3><div class="hist" id="hist"></div></article>
+  </div>
+</main>
+<footer class="foot"><div class="wrap fin"><span id="foot"></span><button class="go" id="next">End month</button></div></footer>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<div class="ov" id="ovStart" hidden><div class="sheet">
+  <h2>Tightrope</h2>
+  <p class="lede">Thirty-six months on the high wire. Use credit to climb faster, but carry too much and you fall.</p>
+  <ul class="rules">
+    <li>Each month a paycheck lands, bills get paid, and an event card appears. Decide, manage your money, then end the month.</li>
+    <li>Cards paid in full each month cost nothing and pay you cash back. Carry a balance and it grows at 20–30% a year. Miss a minimum and you get a late fee, a penalty rate and a credit score hit.</li>
+    <li>Borrowing that raises your income is leverage. Borrowing for stuff is drag.</li>
+    <li>Watch the strain meter. Three months in the red zone and the rope snaps. Overdraw your account two months running and it goes to collections.</li>
+    <li>Final score: net worth gained over the three years, plus a bonus for your credit score. Keys: 1–4 pick a choice, N ends the month.</li>
+  </ul>
+  <div id="cont"></div>
+  <h3>Choose your starting life</h3>
+  <div class="profiles" id="profiles"></div>
+</div></div>
+<div class="ov" id="ovEnd" hidden><div class="sheet" id="endBody"></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>{const r=Math.round(n);return(r<0?'−':'')+'$'+Math.abs(r).toLocaleString('en-US')};
+const sgn=n=>(Math.round(n)>=0?'+':'')+money(n);
+const short=n=>{const a=Math.abs(n);return(n<0?'−':'')+'$'+(a>=1e4?(a/1e3).toFixed(0)+'k':a>=1e3?(a/1e3).toFixed(1)+'k':Math.round(a))};
+const pc=x=>(Math.round(x*1000)/10)+'%';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rnd=Math.random;
+const gauss=()=>{let u=0,v=0;while(!u)u=rnd();while(!v)v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+const pmt=(P,r,n)=>r?P*r/(1-Math.pow(1+r,-n)):P/n;
+const val=(x,d)=>typeof x==='function'?x(S,d):x;
+const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const END=36;
+const COLS=['#1f4fbf','#b3124f','#0f7b6c','#5a3fc0','#3a4358'];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let S=null;
+
+const PROFILES=[
+ {id:'steady',name:'Steady starter',lvl:'Easy',blurb:'Solid job, one clean card, $3,000 saved.',income:4200,living:2700,cash:3000,base:40,age:20,
+  cards:[{name:'Everyday card',limit:5000,apr:.2199,bal:0,cb:.015}],loans:[]},
+ {id:'grad',name:'Fresh grad',lvl:'Normal',blurb:'Student loans, thin savings, lots of upside.',income:3600,living:2400,cash:1200,base:25,age:8,
+  cards:[{name:'Starter card',limit:3000,apr:.2499,bal:600,cb:.01}],loans:[{name:'Student loan',bal:22000,apr:.055,n:120}]},
+ {id:'climb',name:'Climbing out',lvl:'Hard',blurb:'Two loaded cards and a car note. Dig out, then climb.',income:3900,living:2650,cash:400,base:35,age:15,
+  cards:[{name:'Old card',limit:6000,apr:.2799,bal:5200,cb:.01},{name:'Store card',limit:1500,apr:.2999,bal:1300,cb:0}],loans:[{name:'Car loan',bal:9000,apr:.089,n:36}]}
+];
+
+/* ---------- model helpers ---------- */
+const card=id=>S.cards.find(c=>c.id===id);
+const loan=id=>S.loans.find(l=>l.id===id);
+const cardName=id=>{const c=card(id);return c?c.name:'card'};
+const avail=c=>Math.max(0,c.limit-c.bal);
+const curApr=c=>c.promo>0?c.papr:c.pen>0?Math.max(.2999,c.apr):c.apr;
+const cardDebt=()=>S.cards.reduce((a,c)=>a+Math.max(0,c.bal),0);
+const debt=()=>cardDebt()+S.loans.reduce((a,l)=>a+l.bal,0);
+const assetVal=()=>S.assets.reduce((a,x)=>a+x.val,0);
+const nw=()=>S.cash+S.inv+assetVal()-debt();
+const util=()=>{const l=S.cards.reduce((a,c)=>a+c.limit,0);return l?cardDebt()/l:0};
+const minDue=b=>b<=0.5?0:Math.min(b,Math.max(25,Math.round(b*.03)));
+const loanApr=sc=>sc>=760?.075:sc>=720?.095:sc>=680?.125:sc>=640?.17:sc>=600?.23:null;
+const strain=()=>{let w=0;S.cards.forEach(c=>w+=Math.max(0,c.bal)*clamp(curApr(c)/.2,.25,1.5));S.loans.forEach(l=>w+=l.bal*clamp((l.payday?4:l.apr)/.2,.25,1.5));return w/((S.income+S.side)*12)};
+const zone=x=>x<.15?['Safe','good']:x<.3?['Caution','']:x<.45?['Danger','bad']:['Critical','bad'];
+const joy=d=>{S.joy=clamp(S.joy+d,0,100)};
+const maxPay=()=>Math.max(S.cash,...S.cards.map(avail));
+const canPay=(m,a)=>m==='cash'?S.cash>=a-0.001:(card(m)?avail(card(m))>=a-0.001:false);
+
+function mkCard(o){
+  const c={id:'c'+(++S.seq),name:o.name,limit:o.limit,apr:o.apr,bal:o.bal||0,cb:o.cb||0,promo:o.promo||0,papr:o.papr||0,auto:'min',min:0,paid:0,pen:0,
+    col:COLS[S.cards.length%COLS.length],l4:String(1000+Math.floor(rnd()*9000)),annual:o.annual||0,opened:S.m,bonus:o.bonus||null};
+  c.min=minDue(c.bal);
+  return c;
+}
+function addCard(o){const c=mkCard(o);S.cards.push(c);if(c.annual){c.bal+=c.annual;S.st.fees+=c.annual}return c}
+function addLoan(name,bal,apr,n,o={}){
+  const l={id:'l'+(++S.seq),name,bal,apr,n,pay:pmt(bal,apr/12,n),payday:!!o.payday,defer:o.defer||0,orig:bal,start:S.m,kind:o.kind||''};
+  S.loans.push(l);S.hadLoan=true;return l;
+}
+function addTimer(after,k,v,t){S.timers.push({m:S.m+after,k,v,t})}
+function charge(m,amt){
+  if(m==='cash'){S.cash-=amt;return}
+  const c=card(m);c.bal+=amt;
+  const r=amt*c.cb;S.cash+=r;S.st.cb+=r;
+  if(c.bonus)c.bonus.spent+=amt;
+}
+function autoCharge(amt,label,R){
+  const pref=S.bills!=='cash'&&card(S.bills)&&avail(card(S.bills))>=amt?S.bills:null;
+  if(pref){charge(pref,amt);R.push([label+' (on '+cardName(pref)+')',0,amt]);return}
+  if(S.cash>=amt){S.cash-=amt;R.push([label,-amt]);return}
+  let left=amt-Math.max(0,S.cash);const fromCash=Math.max(0,S.cash);S.cash-=fromCash;
+  const c=[...S.cards].sort((a,b)=>avail(b)-avail(a))[0];
+  if(c&&avail(c)>0){const x=Math.min(left,avail(c));charge(c.id,x);left-=x;R.push([label+': '+money(x)+' forced onto '+c.name,-fromCash,x])}
+  else R.push([label,-fromCash]);
+  if(left>0){S.cash-=left;R.push(['Account overdrawn',-left]);}
+}
+function payDown(amt){
+  [...S.cards].filter(c=>c.bal>0).sort((a,b)=>curApr(b)-curApr(a)).forEach(c=>{
+    const x=Math.min(amt,c.bal,S.cash);if(x<=0)return;c.bal-=x;c.paid+=x;S.cash-=x;amt-=x;
+  });
+}
+function late(why){S.lates.push(S.m);S.st.late++;S.lateNow=true;toast(why+'. Reported late: credit score hit.','bad')}
+function calcScore(){
+  const lim=S.cards.reduce((a,c)=>a+c.limit,0),u=util();
+  let s=600+S.base+Math.min(100,S.onTime*3);
+  s-=Math.min(230,S.lates.reduce((a,m)=>a+Math.max(20,85-(S.m-m)*2.5),0));
+  s+=!lim?0:u<=0.001?30:u<.1?45:u<.3?25:u<.5?0:u<.75?-35:-70;
+  s+=Math.min(30,(S.age+S.m)*.6);
+  s+=(S.cards.length?10:0)+(S.hadLoan?10:0);
+  s-=S.inq.filter(m=>S.m-m<12).length*7;
+  return clamp(Math.round(s),300,850);
+}
+
+/* ---------- events ---------- */
+const payTip='Medical bills are often negotiable. Ask about a 0% plan before you put one on a card.';
+const EV=[
+{id:'cert',tag:'Opportunity',w:2,once:1,title:'Get certified',
+ text:'A $1,200 industry certification. Your manager says it comes with a $250/month raise, starting in two months.',
+ ch:[{t:'Enroll',c:1200,go:()=>addTimer(2,'raise',250,'Certification done: +$250/mo raise.'),tip:'Even at 24% on a card, $1,200 costs about $24 a month in interest. A $250/month raise repays it in five months. That is debt that earns.'},
+     {t:'Not now',tip:'Safe, but that raise would have repaid its cost many times over in three years.'}]},
+{id:'course',tag:'Opportunity',w:2,once:1,cond:s=>s.m<=26,title:'Evening data course',
+ text:'Six months of evening classes for $4,500. People who finish it at your company take home about $650/month more.',
+ ch:[{t:'Enroll',c:4500,go:()=>{addTimer(5,'raise',650,'Course complete: +$650/mo raise.');joy(-6)},tip:'High-return borrowing. A personal loan at 10–15% beats putting this on a 24% card, and either way the raise pays it back within a year.'},
+     {t:'Skip it',tip:'Skipping avoids debt, but gives up the best return on offer. Good debt buys income.'}]},
+{id:'freelance',tag:'Opportunity',w:2,once:1,title:'Freelance setup',
+ text:'A laptop and software for $2,200 would let you take weekend design gigs worth about $350/month.',
+ ch:[{t:'Buy the setup',c:2200,go:()=>{addTimer(1,'side',350,'Freelance gigs rolling in: +$350/mo.');joy(-5)},tip:'Equipment that produces income can justify borrowing, as long as the income clearly beats the interest.'},
+     {t:'Pass',tip:'Fair if you are stretched thin. Side income is the fastest way to speed up a payoff, though.'}]},
+{id:'truck',tag:'Gamble',w:1.4,once:1,title:"A friend's food truck",
+ text:'Your friend wants $5,000 for a share of a food truck. If it works, about $300/month for you. Many don\'t work.',
+ ch:[{t:'Invest $5,000',c:5000,go:()=>addTimer(3,'truck',0,''),tip:'Risky ventures are fine with spare cash. On a 24% card, a failure leaves you paying interest on nothing.'},
+     {t:'Wish them luck',tip:'Not every opportunity is a good one. Risky bets belong with money you can afford to lose.'}]},
+{id:'crypto',tag:'Gamble',w:1.4,once:1,title:'Hot coin tip',
+ text:'A coworker swears a new coin will triple by spring. Minimum buy-in is $2,000.',
+ ch:[{t:'Buy $2,000',c:2000,go:()=>addTimer(2,'crypto',0,''),tip:'Speculating with borrowed money is how good months become unrecoverable ones.'},
+     {t:'Hard pass',tip:'Boring index funds beat most tips, and they don\'t need you to time anything.'}]},
+{id:'review',tag:'Career',w:2,once:1,cond:s=>s.m>=4,title:'Performance review',
+ text:'Review season. Your work has been solid all year. Ask for a raise?',
+ ch:[{t:'Ask for $300/month more',go:()=>{if(rnd()<.6){S.income+=300;toast('Raise approved: +$300/mo.','good')}else toast('Not this cycle. Your manager noted the ask.','')},tip:'Raising income is the strongest lever in personal finance. Asking costs nothing.'},
+     {t:'Keep quiet',tip:'Not asking is a guaranteed no.'}]},
+{id:'offer',tag:'Career',w:1.5,once:1,cond:s=>s.m>=8,title:'Job offer across town',
+ text:'Another company offers +$550/month take-home. The commute adds $150/month and long days.',
+ ch:[{t:'Take the job',go:()=>{S.income+=550;S.living+=150;joy(-8)},tip:'Net +$400 a month. Always weigh a raise against the new costs it brings.'},
+     {t:'Stay put',go:()=>joy(4),tip:'Sometimes peace of mind is worth more than a raise. Just make it a choice, not a default.'}]},
+{id:'match',tag:'Career',w:1.8,once:1,title:'Retirement match',
+ text:'Your employer will match retirement contributions. Put in $200/month and they add $200 more.',
+ ch:[{t:'Enroll at $200/month',go:()=>{S.k401=200},tip:'An employer match is an instant 100% return. Take it before almost anything else, as long as you stay current on every payment.'},
+     {t:'Maybe later',tip:'That is $200 a month of free money left on the table.'}]},
+{id:'layoff',tag:'Shock',w:2.2,once:1,cond:s=>s.m>=7&&s.m<=30,title:'Layoffs at work',
+ text:'Your team was cut. Severance covers this month, then nothing until you land something new.',
+ ch:[{t:'Job hunt full time',go:()=>{S.laid=2},tip:'Two months with no paycheck. This is exactly what an emergency fund of three to six months of bills is for.'},
+     {t:'Take a temp gig now',go:()=>{S.half=3;joy(-8)},tip:'Half pay for three months beats nothing. Bills don\'t pause.'}]},
+{id:'bonus',tag:'Windfall',w:1.5,once:1,cond:s=>s.m>=10,title:'Year-end bonus',
+ text:'Surprise: a $2,500 bonus lands in your account.',
+ ch:[{t:'Pay off pricey debt',go:()=>{S.cash+=2500;payDown(2500)},tip:'Paying off a 25% card is a guaranteed, tax-free 25% return. No investment reliably beats that.'},
+     {t:'Invest it',go:()=>{S.inv+=2500},tip:'Investing makes sense once high-interest debt is gone. Stocks have averaged about 7% a year after inflation, less than any card APR.'},
+     {t:'Splurge',go:()=>joy(25),tip:'Some fun is healthy. Make it money you have, not money you owe.'}]},
+{id:'refund',tag:'Windfall',w:1.5,once:1,title:'Tax refund',
+ text:'Your $900 tax refund arrived.',
+ ch:[{t:'Pay down debt',go:()=>{S.cash+=900;payDown(900)},tip:'Windfalls that go straight to your highest-rate debt save the most.'},
+     {t:'Save it',go:()=>{S.cash+=900},tip:'Cash is your safety net. A bigger net means a surprise bill never has to go on a card.'},
+     {t:'Weekend away',go:()=>joy(18),tip:'A planned treat with real money is fine. It\'s the unplanned ones on credit that hurt.'}]},
+{id:'gift',tag:'Windfall',w:1,title:'Birthday money',
+ text:'Family sent $300 for your birthday.',
+ ch:[{t:'Thanks, family',go:()=>{S.cash+=300;joy(5)},tip:'Small windfalls add up when they go straight to debt or savings.'}]},
+{id:'medical',tag:'Emergency',w:2,title:'Urgent care visit',
+ text:'A sprained wrist and an X-ray: an $850 bill.',
+ ch:[{t:'Pay the bill',c:850,tip:payTip},
+     {t:'Ask for a payment plan',go:()=>addLoan('Medical plan',850,0,6),tip:'Many providers offer interest-free plans if you ask. 0% over six months beats any credit card.'}]},
+{id:'phone',tag:'Emergency',w:2,title:'Shattered phone',
+ text:'Your phone screen is spiderwebbed and the touch barely works.',
+ ch:[{t:'Repair it',c:180,tip:'Fixing usually beats replacing. The cheapest option that works is often the right one.'},
+     {t:'New flagship',c:1200,go:()=>joy(10),tip:'A $1,200 phone on a card you only pay the minimum on can cost well over $1,500 by the time it\'s cleared.'},
+     {t:'Flagship, pay in 4',go:()=>{addLoan('Pay-in-4 phone',1200,0,4);joy(10)},tip:'Buy now, pay later is 0% only if every payment lands. Stack a few and the monthly payments sneak up on you.'}]},
+{id:'dental',tag:'Emergency',w:1.5,once:1,title:'Cracked tooth',
+ text:'Your dentist says you need a crown: $1,400.',
+ ch:[{t:'Get the crown',c:1400,tip:'Unavoidable costs are what a safety net is for.'},
+     {t:'Put it off',go:()=>addTimer(3,'bill',2600,'The tooth got worse: emergency root canal'),tip:'Delaying necessary repairs usually makes them more expensive. This one will come back bigger.'}]},
+{id:'repair',tag:'Emergency',w:2.5,title:'Transmission trouble',
+ text:'Your car needs a $1,100 repair or it stops getting you to work.',
+ ch:[{t:'Fix it',c:1100,tip:'Surprise costs are why an emergency fund matters. Cash costs nothing extra; a card you can\'t clear costs about 2% a month.'},
+     {t:'Take the bus for six months',go:()=>{S.living+=120;addTimer(6,'living',-120,'You got the car fixed cheap. Bus pass cancelled.');joy(-10)},tip:'Dodging a cost can still cost: +$120 a month for six months, and your mood takes a hit.'}]},
+{id:'cardead',tag:'Emergency',w:1.5,once:1,cond:s=>s.m>=5,title:'Your car finally died',
+ prep:s=>({apr:loanApr(s.score)}),
+ text:(s,d)=>`You need a way to get to work. A reliable used car costs $9,000. A new one is $32,000${d.apr?`, with dealer financing at ${pc(d.apr)} over five years`:', but no dealer will finance you at your score'}.`,
+ ch:[{t:'Used car, pay now',c:9000,go:()=>S.assets.push({name:'Used car',val:9000,dep:.01}),tip:'Cars lose value fast. Buying modest and used keeps a shrinking asset from becoming a debt anchor.'},
+     {t:'Used car, 4-year loan',dis:(s,d)=>!d.apr,go:(s,d)=>{addLoan('Used car loan',9000,d.apr+.01,48);S.assets.push({name:'Used car',val:9000,dep:.01})},tip:'Financing a modest car is reasonable. Your credit score set this rate.'},
+     {t:'New car, 5-year loan',dis:(s,d)=>!d.apr,go:(s,d)=>{addLoan('New car loan',32000,d.apr,60);S.assets.push({name:'New car',val:32000,dep:.015});joy(15)},tip:'Over $600 a month for five years on an asset that loses value every month. Watch your strain meter.'},
+     {t:'Go car-free',go:()=>{S.living+=110;joy(-10)},tip:'Transit adds $110 a month and some hassle, but no debt at all.'}]},
+{id:'vacation',tag:'Temptation',w:2.5,title:'Beach trip with friends',
+ text:'Your friends booked a beach house for a week. Your share is $1,800.',
+ ch:[{t:'Go all in',c:1800,go:()=>joy(30),tip:'Memories matter. Paying for them over a year at 24% turns this into a $2,000 trip.'},
+     {t:'Camp nearby instead',c:250,go:()=>joy(16),tip:'Most of the fun for a fraction of the price.'},
+     {t:'Stay home',go:()=>joy(-6),tip:'Skipping saves money, but a joy meter at zero leads to burnout and lost pay.'}]},
+{id:'concert',tag:'Temptation',w:2.5,title:'Concert tickets',
+ text:'Your favorite band is in town. Tickets are $180.',
+ ch:[{t:'Buy tickets',c:180,go:()=>joy(12),tip:'Small, planned treats keep you going without wrecking the budget.'},
+     {t:'Skip it',go:()=>joy(-4),tip:'Every skip is money saved, but joy matters too. Burnout costs paychecks.'}]},
+{id:'tv',tag:'Temptation',w:1.8,once:1,title:'Giant TV sale',
+ text:'A $1,500 TV, "0% interest if paid in full within 6 months." The fine print: deferred interest at 26.99%.',
+ ch:[{t:'Finance it',go:()=>{addLoan('TV financing',1500,0,6,{defer:.2699});joy(14)},tip:'Deferred interest is a trap. Miss one payment and interest is charged all the way back to day one.'},
+     {t:'Buy a $450 TV',c:450,go:()=>joy(8),tip:'Same shows, $1,050 cheaper.'},
+     {t:'Keep the old one',go:()=>joy(-2),tip:'The cheapest upgrade is the one you skip.'}]},
+{id:'storecard',tag:'Temptation',w:1.8,once:1,cond:s=>s.cards.length<4,title:'"Save 20% today!"',
+ text:'At checkout: 20% off your $500 of clothes if you open a store card. 29.99% APR, $1,000 limit.',
+ ch:[{t:'Open the card',go:()=>{S.inq.push(S.m);const c=addCard({name:'Store card',limit:1000,apr:.2999,cb:0});c.bal+=400;joy(10)},tip:'You saved $100, took a hard inquiry, and now hold a 29.99% card. Only worth it if you pay it off right away.'},
+     {t:'Pay normally',c:500,go:()=>joy(10),tip:'Clean and simple.'},
+     {t:'Just browsing',go:()=>joy(-2),tip:'Walking away is a skill.'}]},
+{id:'payday',tag:'Trap',w:3,cond:s=>s.cash<400,title:'Fast cash, no credit check',
+ text:'A lender texts you: "$600 today, pay back $690 in two weeks!"',
+ ch:[{t:'Take the $600',go:()=>{S.cash+=600;addLoan('Payday loan',690,0,1,{payday:1})},tip:'$90 for two weeks is about 390% APR. If you can\'t repay, it rolls over with another fee.'},
+     {t:'Delete the text',tip:'Good call. Even a personal loan or a card is far cheaper than a payday loan.'}]},
+{id:'cli',tag:'Offer',w:2,cond:s=>s.cards.length>0,title:'Credit limit increase',
+ prep:s=>{const c=[...s.cards].sort((a,b)=>b.bal/b.limit-a.bal/a.limit)[0];return{id:c.id,add:Math.max(500,Math.round(c.limit*.5/100)*100)}},
+ text:(s,d)=>`Your ${cardName(d.id)} offers to raise your limit by ${money(d.add)}. No hard inquiry.`,
+ ch:[{t:'Accept',go:(s,d)=>{card(d.id).limit+=d.add},tip:'More available credit lowers your utilization, which lifts your score, as long as you don\'t spend it.'},
+     {t:'Decline',tip:'Declining makes sense if extra room would tempt you. Otherwise it\'s a free score boost.'}]},
+{id:'bt',tag:'Offer',w:2.5,cond:s=>s.cards.some(c=>c.bal>1200&&c.promo===0)&&s.cards.length<4,title:'0% balance transfer offer',
+ prep:s=>({lim:Math.max(3000,Math.round(s.income*1.5/500)*500)}),
+ text:(s,d)=>`A new card: 0% APR for 15 months on transferred balances (3% fee), ${money(d.lim)} limit. You'll likely need a score of 680 or more.`,
+ ch:[{t:'Apply',go:(s,d)=>{S.inq.push(S.m);if(S.score>=680||(S.score>=650&&rnd()<.5)){addCard({name:'0% transfer card',limit:d.lim,apr:.2299,promo:15,papr:0,cb:.01});toast('Approved. Press "Transfer here" on the new card to move balances.','good')}else toast('Denied. The hard inquiry still counts.','bad')},tip:'A transfer only helps if you clear the balance before the 0% ends and stop adding new debt.'},
+     {t:'Pass',tip:'Fine if you have no balance worth moving.'}]},
+{id:'premium',tag:'Offer',w:1.5,once:1,cond:s=>s.score>=730&&s.cards.length<4,title:'Premium rewards card',
+ text:'2.5% back on everything, and a $400 bonus if you spend $3,000 in 3 months. $95 annual fee.',
+ ch:[{t:'Apply',go:()=>{S.inq.push(S.m);addCard({name:'Premium card',limit:Math.round(S.income*2.5/500)*500,apr:.2199,cb:.025,annual:95,bonus:{need:3000,left:3,amt:400,spent:0}});toast('Approved. Route your bills to it to earn the bonus.','good')},tip:'Put your bills on it and pay in full every month: the bonus and 2.5% back are free money. Carry a balance and interest wipes them out.'},
+     {t:'Pass',tip:'Fee cards only pay off if you use them enough.'}]},
+{id:'crash',tag:'Market',w:1.5,once:1,cond:s=>s.m>=6,title:'Market drops 20%',
+ prep:s=>{const l=s.inv*.2;s.inv-=l;return{l}},
+ text:(s,d)=>`Stocks slide on recession fears. Your investments lost ${money(d.l)}.`,
+ ch:[{t:'Hold steady',go:()=>{S.mkt=8},tip:'Broad markets have recovered from every past crash, given time. Selling locks in the loss.'},
+     {t:'Sell everything',go:()=>{S.cash+=S.inv;S.inv=0;S.mkt=8},tip:'Panic selling turns a temporary dip into a permanent loss, and you miss the rebound.'}]},
+{id:'boom',tag:'Market',w:1.2,cond:s=>s.inv>500,title:'Markets rally',
+ prep:s=>{const g=s.inv*.1;s.inv+=g;return{g}},
+ text:(s,d)=>`A strong earnings season. Your investments jump ${money(d.g)}.`,
+ ch:[{t:'Nice',tip:'Invested money compounds. Time in the market matters more than picking winners.'}]},
+{id:'fed',tag:'Rates',w:1.2,once:1,title:'Interest rates rise',
+ prep:s=>{s.cards.forEach(c=>c.apr+=.02);s.yield+=.005;return{}},
+ text:'The central bank hikes rates. Your card APRs rise 2 points; your savings yield rises a little.',
+ ch:[{t:'Noted',tip:'Card APRs are variable. Debt you carry gets more expensive when rates rise.'}]},
+{id:'rent',tag:'Life',w:1.5,once:1,title:'Rent is going up',
+ text:'Your landlord is raising rent by $200/month.',
+ ch:[{t:'Pay it',go:()=>{S.living+=200},tip:'Fixed costs creeping up quietly shrink what you can save.'},
+     {t:'Move somewhere cheaper',c:1200,go:()=>{S.living-=150;joy(-6)},tip:'$1,200 up front to save $150 a month pays for itself in eight months.'},
+     {t:'Get a roommate',go:()=>{S.living-=350;joy(-12)},tip:'Housing is the biggest budget line. Cutting it frees more money than any coupon.'}]},
+{id:'dog',tag:'Life',w:1,once:1,title:'A dog needs a home',
+ text:'A shelter pup steals your heart. Adoption is $400, then about $90/month.',
+ ch:[{t:'Adopt',c:400,go:()=>{S.living+=90;joy(30)},tip:'Recurring costs are easy to underestimate: $90 a month is over $3,000 across three years. Worth it if you plan for it.'},
+     {t:'Not yet',go:()=>joy(-3),tip:'Waiting until you can afford it is a fine answer.'}]},
+{id:'wedding',tag:'Life',w:1.5,once:1,title:"Best friend's wedding",
+ text:'Flights and a hotel come to $900.',
+ ch:[{t:'Go',c:900,go:()=>joy(18),tip:'Big life moments are worth planning a fund for.'},
+     {t:'Send a gift',c:150,go:()=>joy(3),tip:'A thoughtful gift keeps the friendship and the budget.'}]},
+{id:'fraud',tag:'Alert',w:1.2,once:1,cond:s=>s.cards.length>0,
+ prep:s=>{const c=s.cards[0];c.bal+=640;return{id:c.id}},title:'A charge you don\'t recognize',
+ text:(s,d)=>`A $640 charge from an overseas electronics store just hit your ${cardName(d.id)}.`,
+ ch:[{t:'Dispute it',go:(s,d)=>{const c=card(d.id);if(c)c.bal-=640},tip:'Credit cards come with strong fraud protection, better than debit cards. Check every statement.'},
+     {t:'Ignore it',tip:'You just paid for a stranger\'s laptop. Always review your statements.'}]},
+{id:'refi',tag:'Offer',w:2,once:1,cond:s=>s.score>=700&&s.loans.some(l=>l.apr>.07&&l.bal>3000),
+ prep:s=>{const l=[...s.loans].filter(l=>l.apr>.07&&l.bal>3000).sort((a,b)=>b.apr-a.apr)[0];return{id:l.id,from:l.apr,apr:Math.max(.045,Math.min(l.apr-.02,loanApr(s.score)-.01))}},
+ text:(s,d)=>`Refinance your ${esc(loan(d.id)?loan(d.id).name:'loan')} from ${pc(d.from)} down to ${pc(d.apr)}.`,
+ ch:[{t:'Refinance',go:(s,d)=>{const l=loan(d.id);if(!l)return;l.apr=d.apr;l.pay=pmt(l.bal,l.apr/12,Math.max(1,l.n));S.inq.push(S.m)},tip:'A good credit score pays you back with lower rates on everything you borrow.'},
+     {t:'Keep it',tip:'You keep the higher rate, but avoid the hard inquiry.'}]}
+];
+const EVM=Object.fromEntries(EV.map(e=>[e.id,e]));
+const TAGC={Emergency:'bad',Shock:'bad',Trap:'bad',Alert:'bad',Opportunity:'good',Career:'good',Windfall:'good',Market:'',Offer:'',Gamble:'',Temptation:'',Life:'',Rates:''};
+
+function draw(){
+  let e;
+  if(S.m===1)e=EVM.cert;
+  else{
+    const pool=EV.filter(e=>(!e.cond||e.cond(S))&&!(e.once&&S.used[e.id])&&S.lastEv!==e.id);
+    let tot=0;const ws=pool.map(e=>{const w=(e.w||2)/(1+(S.used[e.id]||0)*1.5);tot+=w;return w});
+    let x=rnd()*tot;e=pool[pool.length-1];
+    for(let i=0;i<pool.length;i++){x-=ws[i];if(x<=0){e=pool[i];break}}
+  }
+  S.used[e.id]=(S.used[e.id]||0)+1;S.lastEv=e.id;
+  return{id:e.id,done:false,pick:-1,tip:'',d:e.prep?e.prep(S):{}};
+}
+function choicesFor(e,d){
+  const ch=e.ch.slice();
+  const free=ch.some(c=>!val(c.c,d)&&!(c.dis&&c.dis(S,d)));
+  if(!free){
+    const cheap=ch.filter(c=>!(c.dis&&c.dis(S,d))).sort((a,b)=>val(a.c,d)-val(b.c,d))[0];
+    const mn=val(cheap.c,d);
+    if(mn>maxPay())ch.push({t:`Payday loan to cover ${money(mn)}`,go:()=>{addLoan('Payday loan',Math.round(mn*1.15),0,1,{payday:1});cheap.go&&cheap.go(S,d)},
+      tip:'No cash and no card room left, so a payday lender filled the gap. Its fee works out to roughly 390% APR. This is what a missing safety net costs.'});
+  }
+  return ch;
+}
+function choose(i){
+  if(!S||S.over||S.ev.done)return;
+  const e=EVM[S.ev.id],d=S.ev.d,c=choicesFor(e,d)[i];
+  if(!c||(c.dis&&c.dis(S,d)))return;
+  const cost=val(c.c,d)||0;
+  if(cost>0){if(!canPay(S.pay,cost))return;charge(S.pay,cost)}
+  c.go&&c.go(S,d);
+  S.ev.done=true;S.ev.pick=i;S.ev.tip=c.tip||'';
+  render();
+}
+
+/* ---------- turn flow ---------- */
+function fire(t,R){
+  switch(t.k){
+    case 'raise':S.income+=t.v;toast(t.t,'good');break;
+    case 'side':S.side+=t.v;toast(t.t,'good');break;
+    case 'living':S.living+=t.v;toast(t.t,'');break;
+    case 'bill':autoCharge(t.v,t.t,R);toast(t.t+': '+money(t.v)+'.','bad');break;
+    case 'truck':if(rnd()<.45){S.side+=300;toast('The food truck is a hit: +$300/mo for you.','good')}else toast('The food truck closed. Your $5,000 is gone.','bad');break;
+    case 'crypto':if(rnd()<.3){S.cash+=6000;toast('The coin tripled. You cashed out $6,000.','good')}else{S.cash+=400;toast('The coin crashed 80%. You salvaged $400.','bad')}break;
+  }
+}
+function startMonth(R){
+  S.timers=S.timers.filter(t=>{if(t.m<=S.m){fire(t,R);return false}return true});
+  if(S.laid>0){S.laid--;R.push(['Paycheck (laid off)',0]);if(!S.laid)toast('You landed a new job. Paychecks resume next month.','good')}
+  else{
+    let pay=S.income;const temp=S.half>0;
+    if(temp){pay=Math.round(S.income*.5);S.half--}
+    S.cash+=pay;R.push([temp?'Paycheck (temp gig)':'Paycheck',pay]);
+    if(S.k401){S.cash-=S.k401;S.inv+=S.k401*2;R.push(['Retirement + match → invested',-S.k401])}
+  }
+  if(S.side){S.cash+=S.side;R.push(['Side income',S.side])}
+  if(S.joy<=15&&rnd()<.5){const lost=Math.round(S.income*.25);S.cash-=lost;R.push(['Burnout: unpaid sick days',-lost]);toast('Burnout. Low joy cost you '+money(lost)+' in unpaid days.','bad')}
+  autoCharge(S.living,'Rent and bills',R);
+  S.ev=draw();S.night=false;
+}
+function endMonth(){
+  if(!S||S.over||!S.ev.done)return;
+  const R=[],sc0=S.score,nw0=nw(),lab=MN[(S.m-1)%12]+' · Year '+Math.ceil(S.m/12);
+  S.lateNow=false;
+  const ap=(c,w)=>{w=Math.min(w,Math.max(0,S.cash),Math.max(0,c.bal));if(w>0.5){S.cash-=w;c.bal-=w;c.paid+=w;R.push(['Autopay · '+c.name,-w])}};
+  S.cards.forEach(c=>{if(c.auto!=='off')ap(c,c.min-c.paid)});
+  S.loans.forEach(l=>{
+    const i=l.bal*l.apr/12;l.bal+=i;S.st.lint+=i;
+    const p=l.n<=1?l.bal:Math.min(l.pay,l.bal);
+    if(S.cash>=p-0.01){S.cash-=p;l.bal-=p;l.n--;R.push([l.name,-p])}
+    else{
+      late('Missed the '+l.name+' payment');
+      if(l.payday){const f=l.bal*.15;l.bal+=f;S.st.fees+=f;R.push([l.name+' rolled over',0,f]);l.n=1}
+      else{l.bal+=40;S.st.fees+=40;R.push(['Late fee · '+l.name,0,40])}
+      if(l.defer){const b=l.orig*l.defer*Math.max(1,S.m-l.start)/12;l.bal+=b;S.st.lint+=b;l.apr=l.defer;l.defer=0;l.n=Math.max(l.n,6);l.pay=pmt(l.bal,l.apr/12,l.n);toast('Deferred interest kicked in: '+money(b)+' added to the TV.','bad')}
+    }
+  });
+  S.loans=S.loans.filter(l=>l.bal>0.5);
+  [...S.cards].sort((a,b)=>curApr(b)-curApr(a)).forEach(c=>{if(c.auto==='full')ap(c,c.bal)});
+  let ci=0;
+  S.cards.forEach(c=>{
+    if(c.min>0&&c.paid+0.01<c.min){late('Missed the minimum on '+c.name);c.bal+=40;S.st.fees+=40;c.pen=6;c.promo=0;R.push(['Late fee · '+c.name,0,40])}
+    else if(c.pen>0&&!S.lateNow)c.pen--;
+    const i=Math.max(0,c.bal)*curApr(c)/12;c.bal+=i;ci+=i;
+    if(c.annual&&S.m>c.opened&&(S.m-c.opened)%12===0){c.bal+=c.annual;S.st.fees+=c.annual;R.push(['Annual fee · '+c.name,0,c.annual])}
+    if(c.promo>0){c.promo--;if(!c.promo&&c.bal>1)toast(c.name+': 0% promo ended. Now '+pc(c.apr)+'.','bad')}
+    if(c.bonus){if(c.bonus.spent>=c.bonus.need){S.cash+=c.bonus.amt;S.st.cb+=c.bonus.amt;R.push(['Sign-up bonus',c.bonus.amt]);toast('Sign-up bonus earned: +'+money(c.bonus.amt)+'.','good');c.bonus=null}else if(--c.bonus.left<=0){toast('Sign-up bonus window closed.','');c.bonus=null}}
+    c.min=minDue(c.bal);c.paid=0;
+  });
+  S.st.int+=ci;if(ci>0.5)R.push(['Card interest',0,ci]);
+  if(ci<0.5&&S.cards.length){S.st.zr++;S.st.zb=Math.max(S.st.zb,S.st.zr)}else S.st.zr=0;
+  if(!S.lateNow)S.onTime++;
+  const r=(S.mkt>0?.018:.006)+gauss()*.04;if(S.mkt>0)S.mkt--;
+  if(S.inv>0){const g=S.inv*r;S.inv+=g;S.st.inv+=g;R.push(['Investments',g])}
+  if(S.cash>0){const y=S.cash*S.yield/12;S.cash+=y;R.push(['Savings interest',y])}
+  S.assets.forEach(a=>a.val*=1-a.dep);
+  joy(-5);
+  if(S.cash<-0.5){S.od++;S.cash-=35;S.st.fees+=35;late('Account overdrawn');R.push(['Overdraft fee',-35]);
+    if(S.od>=2){S.score=calcScore();return finish('collections')}
+    toast('Overdrawn. Fix it next month or it goes to collections.','bad')}
+  else S.od=0;
+  S.m++;
+  S.score=calcScore();S.st.peak=Math.max(S.st.peak,S.score);S.st.pu=Math.max(S.st.pu,util());
+  const sx=strain();
+  if(sx>=.45){S.crit++;if(S.crit>=3)return finish('spiral');toast(`Strain is critical (${S.crit}/3). Cut debt now or the rope snaps.`,'bad')}else S.crit=0;
+  S.hist.push(Math.round(nw()));
+  if(S.m>END){S.m=END;return finish('done')}
+  startMonth(R);
+  S.rc={lab,R,ds:S.score-sc0,dn:nw()-nw0};
+  render();
+}
+
+/* ---------- player moves ---------- */
+function payCard(id,full){const c=card(id);if(!c)return;const w=Math.min(full?c.bal:c.min-c.paid,S.cash,c.bal);if(w<=0)return;S.cash-=w;c.bal-=w;c.paid+=w;render()}
+function transfer(id){
+  const to=card(id);let room=avail(to);let moved=0;
+  S.cards.filter(c=>c!==to&&c.bal>0).sort((a,b)=>curApr(b)-curApr(a)).forEach(c=>{
+    const mv=Math.min(c.bal,Math.floor(room/1.03));if(mv<=0)return;
+    c.bal-=mv;c.paid+=mv;to.bal+=mv*1.03;S.st.fees+=mv*.03;room=avail(to);moved+=mv;
+  });
+  toast(moved?`Moved ${money(moved)} to 0% for a ${money(moved*.03)} fee.`:'Nothing to move, or no room left.',moved?'good':'');render();
+}
+function loanOffer(){const apr=loanApr(S.score);return{apr,amt:Math.round(S.income*2.5/500)*500,n:24}}
+function takeLoan(){
+  if(S.loans.some(l=>l.kind==='pl'))return toast('Pay off your current personal loan first.','');
+  if(S.applied===S.m)return toast('One credit application per month.','');
+  const o=loanOffer();S.applied=S.m;S.inq.push(S.m);
+  if(!o.apr){toast('Loan denied: your score is under 600. The inquiry still counts.','bad');return render()}
+  S.cash+=o.amt;addLoan('Personal loan',o.amt,o.apr,o.n,{kind:'pl'});
+  toast(`Borrowed ${money(o.amt)} at ${pc(o.apr)}.`,'good');render();
+}
+function applyCard(){
+  if(S.cards.length>=4)return toast('You already hold four cards.','');
+  if(S.applied===S.m)return toast('One credit application per month.','');
+  S.applied=S.m;S.inq.push(S.m);const sc=S.score,p=sc>=700?1:sc>=640?.7:sc>=600?.35:0;
+  if(rnd()<p){
+    const lim=Math.max(1000,Math.round(S.income*(sc>=740?2.2:sc>=680?1.5:.8)/500)*500),apr=sc>=740?.1999:sc>=680?.2399:.2799;
+    addCard({name:['Cashback card','Travel card','Flex card','Bank card'][S.cards.length%4],limit:lim,apr,cb:.015});
+    toast(`Approved: ${money(lim)} limit at ${pc(apr)}.`,'good');
+  }else toast('Application denied. The hard inquiry still dings your score.','bad');
+  render();
+}
+function payLoan(id,all){const l=loan(id);if(!l)return;const w=Math.min(all?l.bal:500,l.bal,S.cash);if(w<=0)return;S.cash-=w;l.bal-=w;
+  if(l.bal<0.5)S.loans=S.loans.filter(x=>x!==l);else l.pay=Math.min(l.pay,pmt(l.bal,l.apr/12,Math.max(1,l.n)));render()}
+function invest(a){a=Math.min(a,S.cash);if(a<=0)return;S.cash-=a;S.inv+=a;render()}
+function sell(a){a=Math.min(a,S.inv);if(a<=0)return;S.inv-=a;S.cash+=a;render()}
+function nightOut(){if(S.night||!canPay(S.pay,90))return;charge(S.pay,90);joy(8);S.night=true;render()}
+
+/* ---------- rendering ---------- */
+function coachLine(){
+  if(S.ev&&S.ev.done&&S.ev.tip)return S.ev.tip;
+  const hot=S.cards.filter(c=>c.bal>50&&c.promo===0).sort((a,b)=>curApr(b)-curApr(a))[0];
+  if(S.crit)return 'Your strain is critical. Pay down high-rate cards, sell investments if you must, and skip anything optional.';
+  if(S.cash<0)return 'You are overdrawn. Cover it before the month ends: sell investments, pay less elsewhere, or borrow at the lowest rate you can get.';
+  if(hot&&S.cash>hot.bal+S.living*.5)return `You hold ${money(S.cash)} in savings earning ${pc(S.yield)} while your ${hot.name} charges ${pc(curApr(hot))}. Paying it off is a guaranteed ${pc(curApr(hot))} return.`;
+  if(util()>.3)return `Card utilization is ${pc(util())}. Keeping balances under 30% of your limits, ideally under 10%, lifts your score.`;
+  if(S.cards.some(c=>c.auto!=='full')&&S.cash>cardDebt()+S.living)return 'You have the cash to set autopay to "Full". Paying the whole balance every month means zero interest.';
+  if(S.bills==='cash'&&S.cards.some(c=>c.cb>0&&c.auto==='full'))return 'Route your bills through a card on full autopay to earn cash back on money you would spend anyway.';
+  if(S.cash<S.living)return 'Your safety net is under one month of bills. One surprise could end up on a card at 25%.';
+  if(S.joy<25)return 'Joy is running low. Burnout costs unpaid days. A cheap night out now is cheaper than that.';
+  if(S.cash>S.living*4)return `You have over four months of bills in cash. Extra cash could go to work in the index fund.`;
+  return 'Resolve the event, adjust your cards, then end the month.';
+}
+let prevHud={};
+function render(){
+  if(!S)return;
+  const m=S.m;
+  $('#when').textContent=`${MN[(m-1)%12]} · Year ${Math.ceil(m/12)} · Month ${m} of ${END}`;
+  const sx=strain(),z=zone(sx),n=nw(),dt=debt();
+  const hud=[
+    ['nw','Net worth',money(n),n>=0?'good':'bad',S.rc?`${sgn(S.rc.dn)} last month`:''],
+    ['cash','Cash',money(S.cash),S.cash<0?'bad':'',`${(S.cash/S.living).toFixed(1)} months of bills`],
+    ['inv','Invested',money(S.inv),'','Index fund, about 7%/yr'],
+    ['debt','Total debt',money(dt),dt>0?'bad':'',`${money(S.income+S.side)}/mo income`],
+    ['score','Credit score',String(S.score),S.score>=740?'good':S.score<620?'bad':'',S.rc&&S.rc.ds?`${S.rc.ds>0?'+':''}${S.rc.ds} at last statement`:'Updates at each statement'],
+  ];
+  $('#hud').innerHTML=hud.map(h=>`<div class="stat" data-k="${h[0]}"><small>${h[1]}</small><span class="num ${h[3]}">${h[2]}</span><span class="meta">${h[4]}</span></div>`).join('')+
+   `<div class="stat"><small>Strain</small><span class="num ${z[1]}">${z[0]}${S.crit?` ${S.crit}/3`:''}</span><div class="meter strain"><i style="width:${clamp(sx/.6,0,1)*100}%"></i></div></div>`+
+   `<div class="stat"><small>Joy</small><span class="num ${S.joy<20?'bad':''}">${Math.round(S.joy)}</span><div class="meter"><i style="width:${S.joy}%;background:${S.joy<20?'#ff6b9f':'#5ee6bd'}"></i></div></div>`;
+  const cur={nw:n,cash:S.cash,inv:S.inv,debt:dt,score:S.score};
+  if(!reduce)for(const k in cur){const p=prevHud[k];if(p!==undefined&&Math.abs(cur[k]-p)>=1){const el=document.querySelector(`.stat[data-k="${k}"]`);const s=document.createElement('span');
+    const good=k==='debt'?cur[k]<p:cur[k]>p;s.className='pop '+(good?'up':'dn');s.textContent=k==='score'?(cur[k]>p?'+':'')+Math.round(cur[k]-p):sgn(cur[k]-p);el.appendChild(s)}}
+  prevHud=cur;
+
+  // event
+  const e=EVM[S.ev.id],d=S.ev.d,chs=choicesFor(e,d),costly=chs.some(c=>val(c.c,d)>0);
+  const methods=[{id:'cash',l:'Cash',a:S.cash},...S.cards.map(c=>({id:c.id,l:c.name,a:avail(c)}))];
+  if(!methods.some(x=>x.id===S.pay))S.pay='cash';
+  $('#event').innerHTML=`<span class="tag ${TAGC[e.tag]||''}">${e.tag}</span><h2>${esc(e.title)}</h2><p class="lede">${val(e.text,d)}</p>`+
+    (costly&&!S.ev.done?`<div class="paywith"><span>Pay with</span>${methods.map(x=>`<button class="s ${S.pay===x.id?'on':''}" data-pay="${x.id}">${esc(x.l)}<small>${money(x.a)} ${x.id==='cash'?'on hand':'available'}</small></button>`).join('')}</div>`:'')+
+    `<div class="choices">${chs.map((c,i)=>{const cost=val(c.c,d)||0,dis=S.ev.done||(c.dis&&c.dis(S,d))||(cost>0&&!canPay(S.pay,cost));
+      return `<button class="choice ${S.ev.pick===i?'picked':''}" data-ch="${i}" ${dis?'disabled':''}><span><span class="k">${i+1}</span>${esc(c.t)}</span>${cost?`<span class="cost">${money(cost)}</span>`:''}</button>`}).join('')}</div>`+
+    (S.ev.done&&S.ev.tip?`<p class="tip"><b>Lesson.</b> ${esc(S.ev.tip)}</p>`:'')+
+    (!S.ev.done&&costly&&chs.some(c=>val(c.c,d)>0&&!canPay(S.pay,val(c.c,d)))?`<p class="muted" style="margin:10px 0 0">Greyed-out options cost more than the selected method can cover. Switch methods above, or take a personal loan below.</p>`:'');
+
+  // moves
+  const o=loanOffer(),hasPL=S.loans.some(l=>l.kind==='pl');
+  $('#moves').innerHTML=`<h3>Your moves this month</h3>
+  <div class="mv"><h4>Invest</h4><p>Index fund: ${money(S.inv)}. Averages about 7% a year, but swings month to month.</p>
+   <div class="btns"><button class="b" data-inv="500" ${S.cash<500?'disabled':''}>Invest $500</button><button class="b" data-inv="2000" ${S.cash<2000?'disabled':''}>Invest $2,000</button><button class="b2" data-sell="500" ${S.inv<1?'disabled':''}>Sell $500</button><button class="b2" data-sell="all" ${S.inv<1?'disabled':''}>Sell all</button></div></div>
+  <div class="mv"><h4>Borrow</h4><p>${o.apr?`Personal loan: ${money(o.amt)} at ${pc(o.apr)} for 24 months, ${money(pmt(o.amt,o.apr/12,24))}/mo.`:'Personal loan: denied below a 600 score.'} New card approval depends on your score. Each application is a hard inquiry.</p>
+   <div class="btns"><button class="b" id="takeLoan" ${hasPL||S.applied===S.m?'disabled':''}>${hasPL?'Loan already active':'Take the loan'}</button><button class="b2" id="applyCard" ${S.cards.length>=4||S.applied===S.m?'disabled':''}>Apply for a new card</button></div></div>
+  <div class="mv"><h4>Monthly bills: ${money(S.living)}</h4><p>Paid automatically at the start of each month. A card earns cash back, but only helps if you pay it off.</p>
+   <div class="btns">${[{id:'cash',l:'From cash'},...S.cards.map(c=>({id:c.id,l:c.name+(c.cb?` (${pc(c.cb)} back)`:'')}))].map(x=>`<button class="s ${S.bills===x.id?'on':''}" data-bills="${x.id}">${esc(x.l)}</button>`).join('')}</div></div>
+  <div class="mv"><h4>Have some fun</h4><p>Joy drops every month. Under 15 you risk burnout and unpaid days.</p>
+   <div class="btns"><button class="b2" id="night" ${S.night||!canPay(S.pay,90)?'disabled':''}>${S.night?'Done this month':'Night out, $90, +8 joy'}</button></div></div>`;
+
+  // cards
+  $('#cards').innerHTML=S.cards.length?S.cards.map(c=>{const u=c.limit?c.bal/c.limit:0,ok=c.paid>=c.min-0.01;
+    const others=c.promo>0&&S.cards.some(x=>x!==c&&x.bal>0);
+    return `<div class="cc"><div class="face" style="--c:${c.col}"><b>${esc(c.name)}</b><span class="chip"></span><span>•••• ${c.l4}</span></div>
+    <div><div class="row"><span class="num debt">${money(c.bal)}</span><span class="muted">of ${money(c.limit)}</span><span class="muted">${c.promo>0?`<b class="gain">0% for ${c.promo} more mo</b>`:pc(curApr(c))+' APR'+(c.pen?' (penalty)':'')}${c.cb?` · ${pc(c.cb)} back`:''}</span></div>
+    <div class="bar"><i class="${u>.3?'hi':''}" style="width:${clamp(u,0,1)*100}%"></i></div>
+    <div class="muted">Minimum due ${money(c.min)} · paid ${money(c.paid)}${c.min>0?(ok?' · covered':' · <b class="debt">not yet covered</b>'):''}${c.bonus?` · bonus: ${money(c.bonus.spent)} of ${money(c.bonus.need)} spent, ${c.bonus.left} mo left`:''}</div>
+    <div class="btns"><button class="b2" data-pm="${c.id}" ${ok||S.cash<=0?'disabled':''}>Pay minimum</button><button class="b" data-pf="${c.id}" ${c.bal<0.5||S.cash<=0?'disabled':''}>Pay in full</button>${others?`<button class="b2" data-tr="${c.id}">Transfer here (3% fee)</button>`:''}</div>
+    <div class="auto">Autopay ${['off','min','full'].map(a=>`<button class="s ${c.auto===a?'on':''}" data-auto="${c.id}" data-v="${a}">${a==='off'?'Off':a==='min'?'Minimum':'Full balance'}</button>`).join('')}</div></div></div>`}).join(''):'<p class="muted">No cards yet.</p>';
+
+  // loans
+  $('#loans').innerHTML=S.loans.length?S.loans.map(l=>`<div class="ln"><div class="row"><b>${esc(l.name)}</b><span class="num debt">${money(l.bal)}</span><span class="muted">${l.payday?'≈390% APR':pc(l.apr)+' APR'}${l.defer?' (deferred interest)':''} · ${money(Math.min(l.pay,l.bal))}/mo · ${l.n} mo left</span></div>
+    <div class="btns"><button class="b2" data-lx="${l.id}" ${S.cash<1?'disabled':''}>Pay $500 extra</button><button class="b2" data-lo="${l.id}" ${S.cash<l.bal?'disabled':''}>Pay off</button></div></div>`).join(''):'<p class="muted">No loans. Loan payments come out of cash automatically each month.</p>';
+
+  // receipt
+  if(S.rc){$('#rcH').textContent='Statement: '+S.rc.lab;
+    $('#rcpt').innerHTML=S.rc.R.filter(r=>Math.abs(r[1])>=1||(r[2]||0)>=1).map(r=>`<div class="rc"><span>${esc(r[0])}</span><span class="${r[1]>0?'gain':r[1]<0||r[2]?'debt':''}">${r[2]?'+'+money(r[2])+' owed':sgn(r[1])}</span></div>`).join('')+
+    `<div class="rc tot"><span>Net worth change</span><span class="${S.rc.dn>=0?'gain':'debt'}">${sgn(S.rc.dn)}</span></div>`}
+  else{$('#rcH').textContent='Last statement';$('#rcpt').innerHTML='<p class="muted">Your first statement arrives when you end this month.</p>'}
+  const hv=S.hist.length?S.hist:[Math.round(n)],mx=Math.max(1,...hv.map(Math.abs));
+  $('#hist').innerHTML=Array.from({length:END},(_,i)=>{const v=hv[i];if(v===undefined)return '<i style="opacity:0"></i>';return `<i class="${v<0?'neg':''}" style="height:${Math.max(2,Math.abs(v)/mx*100)}%" title="Month ${i+1}: ${money(v)}"></i>`}).join('');
+
+  $('#coach').textContent=coachLine();
+  $('#foot').textContent=S.ev.done?`Pay: ${money(S.income+S.side)} · Bills: ${money(S.living)} · ${END-S.m} months after this one`:'Make a choice on the event card to continue.';
+  $('#next').disabled=!S.ev.done;
+  $('#next').textContent=S.m===END?'Finish':'End month';
+  sceneState();save();
+}
+
+/* ---------- scene ---------- */
+const svg=$('#scene');let G={},walkX=null,fallY=0;
+function buildScene(){
+  const W=svg.clientWidth||800,H=svg.clientHeight||300;G.W=W;G.H=H;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  let seed=11;const r=()=>(seed=seed*16807%2147483647)/2147483647;
+  const tw=Math.max(46,W*.075),ry=H*.34,k=clamp(Math.min(H/320,W/760),.55,1.15);G.tw=tw;G.ry=ry;G.k=k;
+  let stars='';for(let i=0;i<50;i++)stars+=`<circle cx="${r()*W}" cy="${r()*H*.5}" r="${r()*1.3+.3}" fill="#fff" opacity="${.3+r()*.6}"/>`;
+  const bld=(y0,hmin,hmax,fill,edge,win)=>{let s='',x=-10;while(x<W){const w=28+r()*60,h=H*(hmin+r()*(hmax-hmin)),y=H-h;
+    s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"/><rect x="${x+w-3}" y="${y}" width="3" height="${h}" fill="${edge}"/>`;
+    if(win)for(let wy=y+8;wy<H-6;wy+=11)for(let wx=x+5;wx<x+w-8;wx+=9)if(r()<.28)s+=`<rect x="${wx}" y="${wy}" width="4" height="5" fill="#ffeec7" opacity="${.5+r()*.5}"/>`;
+    x+=w+r()*6}return s};
+  const tower=(x0,flip)=>{const x=flip?W-tw:0;return `<rect x="${x}" y="${ry}" width="${tw}" height="${H-ry}" fill="#0a1532"/><rect x="${flip?x:x+tw-4}" y="${ry}" width="4" height="${H-ry}" fill="#2a4c96"/><rect x="${x-4}" y="${ry-6}" width="${tw+8}" height="8" rx="2" fill="#1b3170"/>
+    <text x="${flip?W-6:6}" y="${ry+22}" text-anchor="${flip?'end':'start'}" fill="#c9d3f0" font-size="13" font-family="Red Hat Text,sans-serif" font-weight="700">${flip?'Month 36':'Start'}</text>`};
+  svg.innerHTML=`<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050f2c"/><stop offset="1" stop-color="#1c4a8c"/></linearGradient>
+   <radialGradient id="moonglow"><stop offset="0" stop-color="#fff6dc" stop-opacity=".35"/><stop offset="1" stop-color="#fff6dc" stop-opacity="0"/></radialGradient></defs>
+   <rect width="${W}" height="${H}" fill="url(#sky)"/>${stars}
+   <circle cx="${W*.84}" cy="${H*.2}" r="${H*.2}" fill="url(#moonglow)"/><circle cx="${W*.84}" cy="${H*.2}" r="${H*.065}" fill="#f6f1df"/><circle cx="${W*.84-H*.022}" cy="${H*.2-H*.012}" r="${H*.06}" fill="#e6dfc6" opacity=".35"/>
+   ${bld(0,.22,.5,'#173470','#21448a',false)}${bld(0,.1,.3,'#0c1b40','#1c3570',true)}
+   <g id="net"></g>${tower(0,false)}${tower(0,true)}
+   <path id="rope" fill="none" stroke="#e8e2cf" stroke-width="2.5"/>
+   <g id="walker"><g id="wk">
+     <path d="M-7 0 L0 -26 L7 0" fill="none" stroke="#0b1630" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+     <path d="M0 -26 L0 -50" stroke="#e0115f" stroke-width="9" stroke-linecap="round"/>
+     <path d="M0 -46 L-14 -40 M0 -46 L14 -40" stroke="#e0115f" stroke-width="4" stroke-linecap="round"/>
+     <circle cy="-60" r="8" fill="#f1c7a5"/><path d="M-8 -61 Q0 -73 8 -61 Q0 -66 -8 -61Z" fill="#2b1b16"/>
+     <g id="pole"><line x1="-70" y1="-40" x2="70" y2="-40" stroke="#d9dfef" stroke-width="3" stroke-linecap="round"/>
+      <circle id="bagD" cx="-70" cy="-32" r="8" fill="#e0115f"/><circle id="bagS" cx="70" cy="-32" r="8" fill="#38d8ab"/>
+      <text id="labD" x="-70" y="0" text-anchor="middle" fill="#ffb3cd" font-size="13" font-weight="700" font-family="Red Hat Text,sans-serif"></text>
+      <text id="labS" x="70" y="0" text-anchor="middle" fill="#a6f2da" font-size="13" font-weight="700" font-family="Red Hat Text,sans-serif"></text></g>
+   </g></g>
+   <text id="netLab" x="${W/2}" y="${Math.min(H-8,H*.78+46)}" text-anchor="middle" fill="#c9d3f0" font-size="13" font-family="Red Hat Text,sans-serif"></text>`;
+  G.rope=$('#rope');G.wk=$('#walker');G.inner=$('#wk');
+  sceneState();
+}
+function sceneState(){
+  if(!S||!G.rope)return;
+  const {W,H,tw,ry,k}=G,months=S.cash/S.living,ny=H*.78,x0=tw+10,x1=W-tw-10;
+  let net='';
+  if(months<=0.05)net=`<line x1="${x0}" y1="${ny}" x2="${x1}" y2="${ny}" stroke="#ffffff55" stroke-dasharray="4 8"/>`;
+  else{const op=.3+clamp(months/3,0,1)*.7,sag=14;let p='';const cells=Math.round((x1-x0)/22);
+    for(let i=0;i<=cells;i++){const x=x0+(x1-x0)*i/cells,t=i/cells,y=ny+sag*4*t*(1-t);p+=`M${x} ${y-10} L${x} ${y+8}`}
+    net=`<g opacity="${op}" stroke="#9fd8ff" stroke-width="1.3" fill="none"><path d="M${x0} ${ny-10} Q${W/2} ${ny-10+sag*2} ${x1} ${ny-10}"/><path d="M${x0} ${ny+8} Q${W/2} ${ny+8+sag*2} ${x1} ${ny+8}"/><path d="${p}"/></g>`;}
+  $('#net').innerHTML=net;
+  $('#netLab').textContent=months<=0.05?'No safety net':`Safety net: ${months.toFixed(1)} months of bills`;
+  const dbt=debt(),sv=Math.max(0,S.cash)+S.inv;
+  const rd=6+Math.min(16,Math.sqrt(dbt)/9),rs=6+Math.min(16,Math.sqrt(sv)/9);
+  $('#bagD').setAttribute('r',rd);$('#bagS').setAttribute('r',rs);
+  $('#bagD').setAttribute('cy',-40+rd);$('#bagS').setAttribute('cy',-40+rs);
+  $('#labD').setAttribute('y',-40+rd*2+15);$('#labS').setAttribute('y',-40+rs*2+15);
+  $('#labD').setAttribute('font-size',13/k);$('#labS').setAttribute('font-size',13/k);
+  $('#labD').textContent='Debt '+short(dbt);$('#labS').textContent='Saved '+short(sv);
+  G.lean=clamp((dbt-sv)/(dbt+sv+1),-1,1)*9;
+  G.amp=1.2+clamp(strain()/.45,0,1.3)*9;
+  const pad=Math.max(tw,82*k);G.tx=pad+(W-2*pad)*((S.m-1)/(END-1));
+  if(walkX===null)walkX=G.tx;
+  if(reduce)frame(0);
+}
+function frame(t){
+  if(!G.rope)return;
+  const {W,ry,tw,k}=G;
+  if(walkX===null)walkX=G.tx||tw;
+  walkX+=((G.tx||walkX)-walkX)*(reduce?1:.06);
+  const fall=S&&S.over&&S.over.reason!=='done';
+  if(fall&&!reduce)fallY+=(fallY+4)*.08;
+  const sag=10+6*k,wy=ry+sag+(fall?fallY:0);
+  const a=(G.lean||0)+(reduce?0:Math.sin(t/(380-clamp(G.amp||1,0,11)*12))*(G.amp||1))+(fall?Math.min(80,fallY):0);
+  G.rope.setAttribute('d',`M${tw} ${ry} Q${(tw+walkX)/2} ${ry+sag*.9} ${walkX} ${fall?ry+sag:wy} Q${(walkX+W-tw)/2} ${ry+sag*.9} ${W-tw} ${ry}`);
+  G.wk.setAttribute('transform',`translate(${walkX} ${wy}) scale(${k}) rotate(${a})`);
+}
+function loop(t){frame(t);requestAnimationFrame(loop)}
+const ro=new ResizeObserver(()=>buildScene());ro.observe(svg);
+if(!reduce)requestAnimationFrame(loop);
+
+/* ---------- toasts, persistence ---------- */
+function toast(t,kind){const el=document.createElement('div');el.className='toast '+(kind||'');el.textContent=t;$('#toasts').appendChild(el);
+  setTimeout(()=>el.remove(),3800);while($('#toasts').children.length>3)$('#toasts').firstChild.remove()}
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+function save(){if(S&&!S.over)ls.set('tightrope-save',S)}
+
+/* ---------- start / end ---------- */
+function newGame(pid){
+  const p=PROFILES.find(x=>x.id===pid);
+  S={v:1,pid,m:1,cash:p.cash,inv:0,income:p.income,inc0:p.income,side:0,living:p.living,joy:60,base:p.base,age:p.age,
+    cards:[],loans:[],assets:[],timers:[],inq:[],lates:[],onTime:0,bills:'cash',pay:'cash',ev:null,used:{},lastEv:'',seq:0,
+    laid:0,half:0,k401:0,mkt:0,yield:.04,od:0,crit:0,applied:0,night:false,hadLoan:false,hist:[],rc:null,over:null,score:0,
+    st:{int:0,lint:0,fees:0,cb:0,late:0,zr:0,zb:0,peak:0,pu:0,inv:0}};
+  p.cards.forEach(c=>S.cards.push(mkCard(c)));
+  p.loans.forEach(l=>addLoan(l.name,l.bal,l.apr,l.n));
+  if(pid==='climb')S.assets.push({name:'Car',val:11000,dep:.012});
+  S.score=calcScore();S.st.peak=S.score;S.nw0=nw();
+  const R=[];startMonth(R);S.rc=null;
+  prevHud={};walkX=null;fallY=0;
+  $('#ovStart').hidden=true;$('#ovEnd').hidden=true;
+  render();
+  toast('Month 1. Pick a choice on the event card, then press End month.','');
+}
+function showStart(){
+  const best=ls.get('tightrope-best')||{};
+  $('#profiles').innerHTML=PROFILES.map(p=>`<button class="prof" data-prof="${p.id}"><em>${p.lvl}</em><b>${p.name}</b><span>${p.blurb}</span><span>${money(p.income)}/mo pay · ${money(p.living)}/mo bills${p.loans.length||p.cards.some(c=>c.bal)?' · '+money(p.cards.reduce((a,c)=>a+c.bal,0)+p.loans.reduce((a,l)=>a+l.bal,0))+' debt':''}</span>${best[p.id]!==undefined?`<span>Best score: ${best[p.id].toLocaleString('en-US')}</span>`:''}</button>`).join('');
+  $('#cont').innerHTML=S&&!S.over?`<p><button class="b" id="resume">Resume month ${S.m}</button></p>`:'';
+  $('#ovStart').hidden=false;
+}
+const ACH=[
+ ['Clean record','No late payments all game',s=>s.st.late===0],
+ ['Interest-free year','12 months in a row with $0 card interest',s=>s.st.zb>=12],
+ ['800 club','Reach a credit score of 800',s=>s.st.peak>=800],
+ ['Rewards hacker','Earn $1,000 in card rewards',s=>s.st.cb>=1000],
+ ['Debt-free','Finish owing nothing',s=>debt()<1],
+ ['Good leverage','Grow monthly income by $800 or more',s=>s.income+s.side-s.inc0>=800],
+ ['Weathered the storm','Get through a layoff with no late payments',s=>!!s.used.layoff&&s.st.late===0],
+ ['Fifty grand','Finish with $50,000 net worth',s=>nw()>=50000],
+ ['Six figures','Finish with $100,000 net worth',s=>nw()>=100000],
+ ['Balanced life','Finish with joy above 60',s=>s.joy>60]
+];
+const RANKS=[[-1e9,'Rope burn'],[10000,'Wobbly walker'],[30000,'Steady stepper'],[55000,'Balancing act'],[85000,'High-wire pro'],[120000,'Leverage legend']];
+function finish(reason){
+  S.over={reason};
+  const n=nw(),gain=n-S.nw0,pts=Math.round(gain+(S.score-600)*40),done=reason==='done';
+  const rank=done?RANKS.filter(r=>pts>=r[0]).pop()[1]:reason==='spiral'?'The rope snapped':'Sent to collections';
+  const got=done?ACH.filter(a=>a[2](S)).map(a=>a[0]):[];
+  const best=ls.get('tightrope-best')||{},prev=best[S.pid];
+  const rec=done&&(prev===undefined||pts>prev);if(rec){best[S.pid]=pts;ls.set('tightrope-best',best)}
+  const all=new Set(ls.get('tightrope-ach')||[]);got.forEach(g=>all.add(g));ls.set('tightrope-ach',[...all]);
+  ls.del('tightrope-save');
+  const why=done?`You made it across all ${END} months.`:reason==='spiral'?`Month ${S.m}: three straight months of critical strain. Your debt was growing faster than you could pay it down.`:`Month ${S.m}: you overdrew your account two months running, and the debt went to collections.`;
+  const intWeeks=S.st.int/(S.living/4.33);
+  const lessons=[
+    `<b>${money(S.st.int)}</b> paid in card interest${S.st.int>50?`, about ${intWeeks.toFixed(1)} weeks of bills`:''}. Loan interest: ${money(S.st.lint)}.`,
+    `<b>${money(S.st.cb)}</b> earned in cash back and bonuses.`,
+    `<b>${money(S.st.fees)}</b> in fees, and <b>${S.st.late}</b> late payment${S.st.late===1?'':'s'}.`,
+    `Monthly income grew by <b>${money(S.income+S.side-S.inc0)}</b>. Investments ${S.st.inv>=0?'gained':'lost'} <b>${money(Math.abs(S.st.inv))}</b> in market moves.`,
+    `Peak card utilization: <b>${pc(S.st.pu)}</b>.`
+  ];
+  $('#endBody').innerHTML=`<span class="tag ${done?'good':'bad'}">${done?'Final score':'Game over'}</span>
+   <h2>${rank}</h2><p class="lede">${why}${rec?' New best for this starting life.':''}</p>
+   <div class="big"><div><small>Score</small><b>${pts.toLocaleString('en-US')}</b></div><div><small>Net worth</small><b class="${n>=0?'gain':'debt'}">${money(n)}</b><small>${sgn(gain)} since month 1</small></div><div><small>Credit score</small><b>${S.score}</b></div><div><small>Debt left</small><b class="${debt()>0?'debt':''}">${money(debt())}</b></div></div>
+   <p class="muted">Score = net worth gained + 40 × (credit score − 600).${prev!==undefined?` Previous best: ${prev.toLocaleString('en-US')}.`:''}</p>
+   <h3>What happened</h3><ul class="lessons">${lessons.map(l=>`<li>${l}</li>`).join('')}</ul>
+   <h3>Achievements</h3><div class="ach">${ACH.map(a=>`<div class="${got.includes(a[0])?'got':''}"><b>${a[0]}</b>${a[1]}</div>`).join('')}</div>
+   <div class="btns"><button class="b" id="again">Play again</button><button class="b2" id="pick">Pick another life</button></div>`;
+  render();
+  setTimeout(()=>{$('#ovEnd').hidden=false;$('#again').focus()},done||reduce?300:1500);
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest('button');if(!b)return;const ds=b.dataset;
+  if(ds.prof)return newGame(ds.prof);
+  if(b.id==='resume'){$('#ovStart').hidden=true;return render()}
+  if(b.id==='again')return newGame(S.pid);
+  if(b.id==='pick'){$('#ovEnd').hidden=true;return showStart()}
+  if(b.id==='help'||b.id==='restart')return showStart();
+  if(!S||S.over)return;
+  if(ds.ch!==undefined)return choose(+ds.ch);
+  if(ds.pay){S.pay=ds.pay;return render()}
+  if(ds.bills){S.bills=ds.bills;toast('Bills will come from '+(ds.bills==='cash'?'cash':cardName(ds.bills))+' starting next month.','');return render()}
+  if(ds.pm)return payCard(ds.pm,false);
+  if(ds.pf)return payCard(ds.pf,true);
+  if(ds.tr)return transfer(ds.tr);
+  if(ds.auto){card(ds.auto).auto=ds.v;return render()}
+  if(ds.inv)return invest(+ds.inv);
+  if(ds.sell)return sell(ds.sell==='all'?S.inv:+ds.sell);
+  if(ds.lx)return payLoan(ds.lx,false);
+  if(ds.lo)return payLoan(ds.lo,true);
+  if(b.id==='takeLoan')return takeLoan();
+  if(b.id==='applyCard')return applyCard();
+  if(b.id==='night')return nightOut();
+  if(b.id==='next')return endMonth();
+});
+document.addEventListener('keydown',ev=>{
+  if(!S||S.over||!$('#ovStart').hidden||ev.ctrlKey||ev.metaKey||ev.altKey)return;
+  if(/^[1-5]$/.test(ev.key))choose(+ev.key-1);
+  else if(ev.key==='n'||ev.key==='N')endMonth();
+});
+
+window.claude?.hot?.snapshot?.(()=>({S}));
+function start(d){
+  const saved=d&&d.S&&d.S.v===1?d.S:ls.get('tightrope-save');
+  if(saved&&saved.v===1&&!saved.over){S=saved;render();showStart()}
+  else showStart();
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
