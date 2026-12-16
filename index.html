@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tightrope debt game</title>
-<meta name="claude:search" content="A fast month-by-month money game where you walk a tightrope across a night city for three years, using credit cards, loans and investments to grow net worth without falling into a debt spiral. Each month you pick one choice on a dealt event card; the weather turns stormy as debt strain rises, and confetti marks milestones. A personal-finance simulator in the spirit of a budgeting board game.">
+<meta name="claude:search" content="A fast month-by-month money game where you walk a tightrope across a night city for three years, using credit cards, loans and investments to grow net worth without falling into a debt spiral. Each month you pick one choice on a dealt event card; the weather turns stormy as debt strain rises, confetti marks milestones, and synthesized sound effects play along, with a mute button. A personal-finance simulator in the spirit of a budgeting board game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700;900&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
@@ -170,6 +170,7 @@ button:disabled{opacity:.42;cursor:not-allowed}
   <h1>Tightrope</h1>
   <span class="when" id="when">Three years. One paycheck.</span>
   <span class="sp"></span>
+  <button class="ghost" id="mute" aria-pressed="true">Sound on</button>
   <button class="ghost" id="help">How to play</button>
   <button class="ghost" id="restart">New game</button>
 </header>
@@ -679,7 +680,7 @@ function renderEvent(){
      return `<button class="choice ${S.ev.pick===i?'picked':''}" data-ch="${i}" ${dis?'disabled':''}><span><span class="k">${i+1}</span>${esc(c.t)}</span>${cost?`<span class="cost">${money(cost)}</span>`:''}</button>`}).join('')}</div>`+
    (greyed?`<p class="hint">Greyed-out choices cost more than the selected method can cover. Switch methods, or borrow below.</p>`:'')+
    `<p class="hint"><b>Coach:</b> ${esc(coachLine())}</p></div>`;
-  if(key!==evKey){evKey=key;box.classList.remove('out','deal');if(!reduce){void box.offsetWidth;box.classList.add('deal')}}
+  if(key!==evKey){if(evKey)SFX.deal();evKey=key;box.classList.remove('out','deal');if(!reduce){void box.offsetWidth;box.classList.add('deal')}}
 }
 function renderWallet(){
   const o=loanOffer(),hasPL=S.loans.some(l=>l.kind==='pl'),n=nw();
@@ -720,8 +721,57 @@ function render(){
   renderHud();renderEvent();renderWallet();renderBubble();sceneState();save();
 }
 
+/* ---------- sound ---------- */
+const SFX=(()=>{
+  let ctx=null,master=null,nb=null,rainG=null,on=true,lastThunder=0;
+  try{on=localStorage.getItem('tightrope-sound')!=='off'}catch(e){}
+  const init=()=>{
+    if(ctx){if(ctx.state==='suspended')ctx.resume().catch(()=>{});return}
+    try{
+      ctx=new(window.AudioContext||window.webkitAudioContext)();
+      master=ctx.createGain();master.gain.value=on?.55:0;master.connect(ctx.destination);
+      nb=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+      const src=ctx.createBufferSource();src.buffer=nb;src.loop=true;
+      const bp=ctx.createBiquadFilter();bp.type='highpass';bp.frequency.value=2500;
+      rainG=ctx.createGain();rainG.gain.value=0;src.connect(bp).connect(rainG).connect(master);src.start();
+      if(ctx.state==='suspended')ctx.resume().catch(()=>{});
+    }catch(e){ctx=null}
+  };
+  const ok=()=>ctx&&on&&ctx.state==='running';
+  const tone=(f,at,dur,type,vol,f2)=>{
+    if(!ok())return;const t=ctx.currentTime+at,o=ctx.createOscillator(),g=ctx.createGain();
+    o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol||.15,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    o.connect(g).connect(master);o.start(t);o.stop(t+dur+.05);
+  };
+  const noise=(at,dur,vol,type,f,f2)=>{
+    if(!ok())return;const t=ctx.currentTime+at,src=ctx.createBufferSource(),fl=ctx.createBiquadFilter(),g=ctx.createGain();
+    src.buffer=nb;fl.type=type;fl.frequency.setValueAtTime(f,t);if(f2)fl.frequency.exponentialRampToValueAtTime(f2,t+dur);
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    src.connect(fl).connect(g).connect(master);src.start(t,Math.random()*.5);src.stop(t+dur+.05);
+  };
+  return{
+    init,
+    get on(){return on},
+    toggle(){on=!on;try{localStorage.setItem('tightrope-sound',on?'on':'off')}catch(e){}init();if(master)master.gain.setTargetAtTime(on?.55:0,ctx.currentTime,.05);return on},
+    click(){tone(720,0,.05,'square',.05)},
+    pick(){tone(523,0,.07,'triangle',.14);tone(784,.06,.12,'triangle',.14)},
+    deal(){noise(0,.22,.12,'bandpass',2400,500)},
+    coin(at){tone(988,at,.07,'square',.06);tone(1319,at+.06,.2,'square',.06)},
+    spend(at){tone(392,at,.14,'triangle',.1,262)},
+    bad(){tone(140,0,.4,'sawtooth',.11,70);tone(147,0,.4,'sawtooth',.08,72);noise(0,.3,.07,'lowpass',500)},
+    fanfare(){[523,659,784,1047].forEach((f,i)=>tone(f,i*.085,.3,'triangle',.13));tone(1568,.36,.45,'sine',.07)},
+    win(){[392,523,659,784,1047,1319].forEach((f,i)=>tone(f,i*.1,.4,'triangle',.13));tone(1047,.62,.9,'sine',.1)},
+    fall(){tone(900,0,1.3,'sine',.14,90);noise(1.1,.5,.2,'lowpass',300,60)},
+    step(){tone(170+Math.random()*30,0,.035,'triangle',.035)},
+    thunder(){const n=performance.now();if(n-lastThunder<2500)return;lastThunder=n;noise(.25,1.6,.32,'lowpass',380,45)},
+    rain(level){if(ctx&&rainG)rainG.gain.setTargetAtTime(on?level*.05:0,ctx.currentTime,.4)}
+  };
+})();
+
 /* ---------- effects ---------- */
 function floaters(items){
+  items.forEach((x,i)=>x[1]>=0?SFX.coin(i*.12):SFX.spend(i*.12));
   if(reduce||!G.rope)return;
   const f=$('#floats');
   items.forEach((x,i)=>{const el=document.createElement('div');el.className='flt '+(x[1]>=0?'up':'dn');
@@ -733,14 +783,14 @@ const bq=[];let bOn=false;
 function banner(t,sub,cls){bq.push([t,sub,cls]);if(!bOn)nextBanner()}
 function nextBanner(){const x=bq.shift();if(!x){bOn=false;return}bOn=true;
   const el=document.createElement('div');el.className='banner '+(x[2]||'');el.innerHTML=`<b>${esc(x[0])}</b>${x[1]?`<span>${esc(x[1])}</span>`:''}`;
-  $('#stage').appendChild(el);setTimeout(()=>{el.remove();nextBanner()},1900)}
+  $('#stage').appendChild(el);x[2]==='bad'?SFX.bad():SFX.fanfare();setTimeout(()=>{el.remove();nextBanner()},1900)}
 function confetti(n=60){
   if(reduce)return;const c=$('#conf'),cols=['#e0115f','#38d8ab','#ffd36e','#6fa0ff','#ffffff'];
   for(let i=0;i<n;i++){const s=document.createElement('i');s.className='cf';s.style.left=rnd()*100+'%';s.style.background=cols[i%5];
     s.style.setProperty('--dx',(rnd()*240-120)+'px');s.style.setProperty('--r',(rnd()*900-450)+'deg');s.style.animationDelay=rnd()*.35+'s';s.style.animationDuration=(1.3+rnd()*.9)+'s';
     c.appendChild(s);setTimeout(()=>s.remove(),2800)}
 }
-function shake(){if(reduce)return;const st=$('#stage'),fl=$('#flash');[st,fl].forEach((el,i)=>{el.classList.remove(i?'go':'shake');void el.offsetWidth;el.classList.add(i?'go':'shake')})}
+function shake(){SFX.bad();if(reduce)return;const st=$('#stage'),fl=$('#flash');[st,fl].forEach((el,i)=>{el.classList.remove(i?'go':'shake');void el.offsetWidth;el.classList.add(i?'go':'shake')})}
 const ACH=[
  ['Clean record','No late payments all game',s=>s.st.late===0],
  ['Interest-free year','12 months in a row with $0 card interest',s=>s.st.zb>=12,1],
@@ -826,7 +876,7 @@ function sceneState(){
   G.rope.setAttribute('stroke',z[0]==='Safe'?'#e8e2cf':z[0]==='Caution'?'#ffd36e':'#ff4f8e');
   const cop=clamp((sx-.08)/.22,0,1),rop=clamp((sx-.22)/.18,0,1);
   $('#clouds').setAttribute('opacity',cop);G.rain.setAttribute('opacity',rop*.75);$('#storm').setAttribute('opacity',clamp((sx-.15)/.3,0,1)*.75);$('#calm').setAttribute('opacity',1-cop*.75);
-  G.cop=cop;G.rop=rop;G.storm=sx>=.4||S.crit>0;
+  G.cop=cop;G.rop=rop;SFX.rain(rop);G.storm=sx>=.4||S.crit>0;
   G.lean=clamp((dbt-sv)/(dbt+sv+1),-1,1)*9;G.amp=1.2+clamp(sx/.45,0,1.3)*9;
   const pad=Math.max(tw,82*k);G.tx=pad+(W-2*pad)*((S.m-1)/(END-1));
   if(walkX===null)walkX=G.tx;
@@ -844,11 +894,12 @@ function frame(t){
   const a=(G.lean||0)+(reduce?0:Math.sin(t/(380-clamp(G.amp||1,0,11)*12))*(G.amp||1))+(fall?Math.min(80,fallY):0);
   G.rope.setAttribute('d',`M${tw} ${ry} Q${(tw+walkX)/2} ${ry+sag*.9} ${walkX} ${fall?ry+sag:wy} Q${(walkX+W-tw)/2} ${ry+sag*.9} ${W-tw} ${ry}`);
   G.wk.setAttribute('transform',`translate(${walkX} ${wy+bob}) scale(${k}) rotate(${a})`);
+  if(moving&&Math.sign(sw)!==G.lastSw){G.lastSw=Math.sign(sw);SFX.step()}
   G.legL.setAttribute('transform',`rotate(${sw} 0 -26)`);G.legR.setAttribute('transform',`rotate(${-sw} 0 -26)`);
   if(!reduce){
     if(G.cop>0)G.clouds.forEach(c=>c.setAttribute('transform',`translate(${(+c.dataset.x+t*+c.dataset.v)%(W+300)-150} ${c.dataset.y})`));
     if(G.rop>0)G.rain.setAttribute('transform',`translate(${(t*.04)%10} ${(t*.7)%G.H})`);
-    if(G.storm&&rnd()<.006)flashV=.8;
+    if(G.storm&&rnd()<.006){flashV=.8;SFX.thunder()}
     if(flashV>.01){flashV*=.85;G.bolt.setAttribute('opacity',flashV)}else if(flashV){flashV=0;G.bolt.setAttribute('opacity',0)}
   }
   const b=$('#bubble');
@@ -912,20 +963,25 @@ function finish(reason){
    <h3>Achievements</h3><div class="ach">${ACH.map(a=>`<div class="${got.includes(a[0])?'got':''}"><b>${a[0]}</b>${a[1]}</div>`).join('')}</div>
    <div class="btns"><button class="b" id="again">Play again</button><button class="b2" id="pick">Pick another life</button></div>`;
   render();
-  if(done)confetti(120);else shake();
+  if(done){confetti(120);SFX.win()}else{shake();SFX.fall()}
   setTimeout(()=>{$('#ovEnd').hidden=false;$('#again').focus()},done||reduce?900:1500);
 }
 
 /* ---------- input ---------- */
+const muteLabel=()=>{const m=$('#mute');m.textContent=SFX.on?'Sound on':'Sound off';m.setAttribute('aria-pressed',SFX.on)};
+muteLabel();
 document.addEventListener('click',ev=>{
   const b=ev.target.closest('button');if(!b)return;const ds=b.dataset;
+  SFX.init();
+  if(b.id==='mute'){SFX.toggle();muteLabel();return}
+  if(ds.ch===undefined&&!b.disabled)SFX.click();
   if(ds.prof)return newGame(ds.prof);
   if(b.id==='resume'){$('#ovStart').hidden=true;return render()}
   if(b.id==='again')return newGame(S.pid);
   if(b.id==='pick'){$('#ovEnd').hidden=true;return showStart()}
   if(b.id==='help'||b.id==='restart')return showStart();
   if(!S||S.over||busy)return;
-  if(ds.ch!==undefined)return choose(+ds.ch);
+  if(ds.ch!==undefined){if(!busy&&S.ev&&!S.ev.done)SFX.pick();return choose(+ds.ch)}
   if(ds.pay){S.pay=ds.pay;return render()}
   if(ds.bills){S.bills=ds.bills;toast('Bills will come from '+(ds.bills==='cash'?'cash':cardName(ds.bills))+' starting next month.','');return render()}
   if(ds.pm)return payCard(ds.pm,false);
@@ -942,7 +998,7 @@ document.addEventListener('click',ev=>{
 });
 document.addEventListener('keydown',ev=>{
   if(!S||S.over||!$('#ovStart').hidden||ev.ctrlKey||ev.metaKey||ev.altKey)return;
-  if(/^[1-5]$/.test(ev.key))choose(+ev.key-1);
+  if(/^[1-5]$/.test(ev.key)){SFX.init();if(!busy&&!S.ev.done)SFX.pick();choose(+ev.key-1)}
 });
 
 window.claude?.hot?.snapshot?.(()=>({S}));
